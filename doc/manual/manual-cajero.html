@@ -13,6 +13,7 @@
 <tr><td><b>F6</b></td><td>Poner la venta en espera</td></tr>
 <tr><td><b>F7</b></td><td>Recuperar una venta en espera</td></tr>
 <tr><td><b>F8</b></td><td>Elegir el cliente</td></tr>
+<tr><td><b>F9</b></td><td>Recarga, pago de factura o giro</td></tr>
 <tr><td><b>F12</b></td><td>Cobrar</td></tr>
 <tr><td><b>Flechas</b></td><td>Moverse entre las líneas, o por la lista de sugerencias</td></tr>
 <tr><td><b>Supr</b></td><td>Quitar la línea marcada, después de confirmar</td></tr>
@@ -46,6 +47,19 @@
 
 <h3>Promociones</h3>
 <p>Las promociones se aplican solas al escanear. El mensaje debajo de la lista dice cuál se aplicó, y la columna Descuento muestra cuánto. Si cambia la cantidad, se vuelve a calcular. Un descuento suyo con F4 o F5 se calcula sobre el precio de promoción.</p>
+
+<h3>Recargas, facturas y giros</h3>
+<ol>
+<li>Haga la operación en la terminal o la aplicación del proveedor, como siempre. AguaraPOS la registra y la cobra, pero no se conecta con el proveedor.</li>
+<li>Pulse <b>F9</b>. Elija el tipo con las flechas izquierda y derecha, y el servicio con arriba y abajo. También puede escribir para buscarlo. Enter lo elige.</li>
+<li>Complete los datos: el celular, el NIS, la cédula. Enter pasa al siguiente. Si pide el celular dos veces, escríbalo de nuevo sin copiarlo: así no se recarga otro número.</li>
+<li>Escriba el monto o pulse uno de los montos rápidos. Abajo dice cuánto paga el cliente, con el cargo si lo tiene. Enter en el último campo lo agrega a la venta.</li>
+</ol>
+<img src="img/60-service-pick.png" width="250"/>
+<img src="img/61-service-form.png" width="200"/>
+<p>Un servicio va en la misma venta que los artículos y se cobra junto. No lleva descuento. <b>F2</b> sobre la línea vuelve a abrir su formulario para corregirlo, y <b>Supr</b> lo quita.</p>
+<p class="note"><b>Giros que recibe el cliente:</b> la línea dice <b>entrega</b> y resta. Si lo que se entrega supera lo que compra, el total dice <b>A ENTREGAR</b>: <b>F12</b> muestra cuánto efectivo darle, y se confirma con <b>Entregado</b>. Si en la caja no hay suficiente efectivo, el programa no lo deja hacer.</p>
+<img src="img/62-payout.png" width="170"/>
 
 <h3>Atender a otro cliente</h3>
 <p><b>F6</b> guarda la venta en espera y deja la pantalla libre. <b>F7</b> la recupera, incluso después de cerrar el programa.</p>
@@ -101,6 +115,7 @@
 <img src="img/18-supervisor.png" width="200"/>
 
 <h3>Anular o devolver</h3>
+<p class="note">Un servicio no se devuelve. Si se anula la venta, el servicio sale de la caja, pero la recarga o el pago se revierte aparte, con el proveedor, si se puede.</p>
 <p><b>Anular</b> es para una venta mal cobrada de la sesión de hoy. <b>Devolución</b> es para lo que el cliente trae de vuelta, también de otros días, y hace falta el número del ticket. Si la venta se pagó con tarjeta o transferencia, el dinero se revierte en la terminal o en el banco: el programa solo lo registra.</p>
 
 <h2>5. Si se corta la conexión</h2>

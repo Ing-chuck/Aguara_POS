@@ -2,12 +2,14 @@
 #include "connectionmonitor.h"
 #include "reportpainter.h"
 #include "telemetry.h"
+#include "saleoutbox.h"
 #include "sqlproductservice.h"
 
 #include <cashservice.h>
 #include <inventoryservice.h>
 #include <returnservice.h>
 #include <salesservice.h>
+#include <servicecatalog.h>
 #include <userservice.h>
 
 #include <QFile>
@@ -93,7 +95,7 @@ const QList<SqlReportService::Entry> &SqlReportService::entries()
 {
     using namespace ReportFilters;
     static const QString sales = tr("Ventas"), till = tr("Caja"), stock = tr("Inventario"), tax = tr("Impositivo");
-    static const QString audit = tr("Auditoría"), costs = QString::fromLatin1(kCosts);
+    static const QString audit = tr("Auditoría"), costs = QString::fromLatin1(kCosts), services = tr("Servicios");
     static const QList<Entry> list = {
         { report(QStringLiteral("ventas.periodo"), tr("Ventas por día"), sales, Dates | Register | User), &SqlReportService::salesByDay },
         { report(QStringLiteral("ventas.hora"), tr("Ventas por hora"), sales, Dates | Register | User), &SqlReportService::salesByHour },
@@ -105,6 +107,8 @@ const QList<SqlReportService::Entry> &SqlReportService::entries()
         { report(QStringLiteral("ventas.promocion"), tr("Ventas por promoción"), sales, Dates | Register | User), &SqlReportService::salesByPromotion },
         { report(QStringLiteral("margen.articulo"), tr("Margen por artículo"), sales, Dates | Register | User | Category, costs), &SqlReportService::marginByArticle },
         { report(QStringLiteral("margen.rubro"), tr("Margen por rubro"), sales, Dates | Register | User | Category, costs), &SqlReportService::marginByCategory },
+        { report(QStringLiteral("servicios.resumen"), tr("Servicios por proveedor"), services, Dates | Register | User), &SqlReportService::servicesSummary },
+        { report(QStringLiteral("servicios.detalle"), tr("Operaciones de servicios"), services, Dates | Register | User | Text, QString(), tr("Teléfono, NIS, servicio...")), &SqlReportService::servicesDetail },
         { report(QStringLiteral("caja.sesiones"), tr("Sesiones de caja"), till, Dates | Register | User), &SqlReportService::cashSessions },
         { report(QStringLiteral("caja.movimientos"), tr("Movimientos de efectivo"), till, Dates | Register | User), &SqlReportService::cashMovements },
         { report(QStringLiteral("caja.anulaciones"), tr("Anulaciones y devoluciones"), till, Dates | Register), &SqlReportService::voidsAndReturns },
@@ -341,7 +345,7 @@ bool SqlReportService::salesByDay(const ReportFilter &f, ReportResult *r)
 
     QVariantList values = { QString::fromLatin1(SaleState::Paid) };
     QSqlQuery q(db());
-    if (!run(q, QStringLiteral("SELECT v.fecha, v.descuento, v.total FROM ventas v WHERE v.estado = ?")
+    if (!run(q, QStringLiteral("SELECT v.fecha, v.descuento, v.total - v.servicios FROM ventas v WHERE v.estado = ?")
                     + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values), values))
         return false;
     while (q.next()) {
@@ -373,7 +377,8 @@ bool SqlReportService::salesByDay(const ReportFilter &f, ReportResult *r)
     }
     r->totals = Row{ tr("Total"), all.tickets, all.discounts, all.sold, all.returned, all.sold - all.returned,
                      all.tickets ? all.sold / all.tickets : 0 };
-    r->note = tr("Vendido es lo cobrado, y coincide con las planillas de cierre. Las ventas anuladas no cuentan.");
+    r->note = tr("Vendido es lo cobrado, y coincide con las planillas de cierre. Las ventas anuladas no cuentan. "
+                 "Sin el dinero de los servicios, que es de terceros: sus cargos sí cuentan.");
     return true;
 }
 
@@ -382,7 +387,7 @@ bool SqlReportService::salesByHour(const ReportFilter &f, ReportResult *r)
     QMap<int, QPair<qint64, Money>> hours;
     QVariantList values = { QString::fromLatin1(SaleState::Paid) };
     QSqlQuery q(db());
-    if (!run(q, QStringLiteral("SELECT v.fecha, v.total FROM ventas v WHERE v.estado = ?")
+    if (!run(q, QStringLiteral("SELECT v.fecha, v.total - v.servicios FROM ventas v WHERE v.estado = ?")
                     + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values), values))
         return false;
     Money total = 0;
@@ -534,7 +539,7 @@ bool SqlReportService::salesByCashier(const ReportFilter &f, ReportResult *r)
     any.user.clear();
     QVariantList values = { QString::fromLatin1(SaleState::Paid) };
     QSqlQuery q(db());
-    if (!run(q, QStringLiteral("SELECT v.usuario, v.total FROM ventas v WHERE v.estado = ?")
+    if (!run(q, QStringLiteral("SELECT v.usuario, v.total - v.servicios FROM ventas v WHERE v.estado = ?")
                     + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), any, &values), values))
         return false;
     while (q.next()) {
@@ -593,7 +598,8 @@ bool SqlReportService::salesByMethod(const ReportFilter &f, ReportResult *r)
     }
     sortByAmount(&r->rows, 3);
     r->totals = Row{ tr("Total"), in, out, in - out };
-    r->note = tr("Nota de crédito: en Cobrado, las usadas como pago; en Devuelto, las emitidas.");
+    r->note = tr("Nota de crédito: en Cobrado, las usadas como pago; en Devuelto, las emitidas. "
+                 "Incluye el dinero de los servicios: entró por esos medios.");
     return true;
 }
 
@@ -974,7 +980,7 @@ bool SqlReportService::salesBook(const ReportFilter &f, ReportResult *r)
     QSqlQuery q(db());
     if (!run(q, QStringLiteral(
             "SELECT v.fecha, v.caja_id, v.numero, v.cliente_nombre, v.cliente_documento, v.gravado10, v.iva10, v.gravado5,"
-            " v.iva5, v.exento, v.neto FROM ventas v WHERE v.estado = ?")
+            " v.iva5, v.exento, v.neto - v.servicios FROM ventas v WHERE v.estado = ?")
             + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), any, &values) + QStringLiteral(" ORDER BY v.fecha, v.id"), values))
         return false;
     r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Número"), ReportCell::Text }, { tr("Cliente"), ReportCell::Text },
@@ -994,6 +1000,82 @@ bool SqlReportService::salesBook(const ReportFilter &f, ReportResult *r)
     }
     r->totals = totals;
     r->note = tr("Borrador interno: los tickets no son comprobantes fiscales, y el formato de la SET se define con el contador (fase 8).");
+    return true;
+}
+
+// --- services ----------------------------------------------------------------
+
+/// What each provider owes the store and the store owes it: to check its statement.
+bool SqlReportService::servicesSummary(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values = { QString::fromLatin1(SaleState::Paid) };
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT s.servicio, s.tipo, COUNT(*),"
+            " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
+            " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN 0 ELSE s.monto END) AS BIGINT),"
+            " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT)"
+            " FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
+            + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values)
+            + QStringLiteral(" GROUP BY s.tipo, s.servicio ORDER BY s.tipo, s.servicio"), values))
+        return false;
+    r->columns = { { tr("Servicio"), ReportCell::Text }, { tr("Tipo"), ReportCell::Text }, { tr("Operaciones"), ReportCell::Integer },
+                   { tr("Cobrado"), ReportCell::Money }, { tr("Pagado"), ReportCell::Money },
+                   { tr("A rendir"), ReportCell::Money }, { tr("Cargos"), ReportCell::Money },
+                   { tr("Comisión"), ReportCell::MilliMoney } };
+    qint64 count = 0;
+    Money collected = 0, paid = 0, fees = 0;
+    MilliMoney commission = 0;
+    while (q.next()) {
+        const Money in = q.value(3).toLongLong(), out = q.value(4).toLongLong();
+        r->rows << Row{ q.value(0), q.value(1), q.value(2).toLongLong(), in, out, in - out, q.value(5).toLongLong(),
+                        q.value(6).toLongLong() };
+        count += q.value(2).toLongLong();
+        collected += in;
+        paid += out;
+        fees += q.value(5).toLongLong();
+        commission += q.value(6).toLongLong();
+    }
+    r->totals = Row{ tr("Total"), QVariant(), count, collected, paid, collected - paid, fees, commission };
+    r->note = tr("A rendir: lo cobrado para el proveedor menos lo que se pagó por él. La comisión es exacta, "
+                 "con milésimas: se redondea al cobrarla. Las ventas anuladas no cuentan.");
+    return true;
+}
+
+/// One row each, with what was asked: to find a top-up by its phone.
+bool SqlReportService::servicesDetail(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values = { QString::fromLatin1(SaleState::Paid) };
+    QString where = saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values);
+    const QString text = f.text.trimmed();
+    if (!text.isEmpty()) {
+        where += QStringLiteral(" AND (LOWER(s.servicio) LIKE ? OR LOWER(s.datos) LIKE ?)");
+        const QString pattern = QLatin1Char('%') + text.toLower() + QLatin1Char('%');
+        values << pattern << pattern;
+    }
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT v.fecha, v.caja_id, v.numero, s.servicio, s.datos, s.pago_al_cliente, s.monto, s.cargo, s.comision,"
+            " v.usuario FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
+            + where + QStringLiteral(" ORDER BY v.fecha, s.id"), values))
+        return false;
+    r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Venta"), ReportCell::Text }, { tr("Servicio"), ReportCell::Text },
+                   { tr("Datos"), ReportCell::Text }, { tr("Cobrado"), ReportCell::Money }, { tr("Pagado"), ReportCell::Money },
+                   { tr("Cargo"), ReportCell::Money }, { tr("Comisión"), ReportCell::MilliMoney }, { tr("Cajero"), ReportCell::Text } };
+    Money collected = 0, paid = 0, fees = 0;
+    MilliMoney commission = 0;
+    while (q.next()) {
+        const bool payout = q.value(5).toInt() != 0;
+        const Money amount = q.value(6).toLongLong();
+        r->rows << Row{ q.value(0).toDateTime(), AguaraSale::formatNumber(q.value(1).toLongLong(), q.value(2).toLongLong()),
+                        q.value(3), AguaraService::dataText(SaleJson::toServiceData(q.value(4).toString().toUtf8())),
+                        payout ? QVariant() : QVariant(amount), payout ? QVariant(amount) : QVariant(),
+                        q.value(7).toLongLong(), q.value(8).toLongLong(), q.value(9) };
+        (payout ? paid : collected) += amount;
+        fees += q.value(7).toLongLong();
+        commission += q.value(8).toLongLong();
+    }
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), QVariant(), collected, paid, fees, commission, QVariant() };
     return true;
 }
 

@@ -31,6 +31,8 @@ QString csvCell(ReportCell kind, const QVariant &value)
     }
     case ReportCell::Percent:
         return QString::number(value.toDouble(), 'f', 1).replace(QLatin1Char('.'), QLatin1Char(','));
+    case ReportCell::MilliMoney:        // 2249,995: a spreadsheet reads the comma
+        return AguaraMoney::formatMilli(value.toLongLong()).remove(QLatin1Char('.'));
     default:
         return formatCell(kind, value);
     }
@@ -56,6 +58,8 @@ QString formatCell(ReportCell kind, const QVariant &value)
     switch (kind) {
     case ReportCell::Money:
         return AguaraMoney::format(value.toLongLong());
+    case ReportCell::MilliMoney:
+        return AguaraMoney::formatMilli(value.toLongLong());
     case ReportCell::Quantity:
         return quantityText(value.toLongLong());
     case ReportCell::Integer:

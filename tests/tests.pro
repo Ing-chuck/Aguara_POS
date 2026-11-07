@@ -21,6 +21,7 @@ SUBDIRS += \
     tst_lowstock \
     tst_expiry \
     tst_promotions \
+    tst_services \
     tst_sales \
     tst_print \
     tst_customers \

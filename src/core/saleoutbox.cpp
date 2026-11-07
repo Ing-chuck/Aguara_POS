@@ -204,6 +204,20 @@ QByteArray SaleJson::fromDraft(const SaleDraft &draft)
         o[QStringLiteral("promotionId")] = QString::number(l.promotionId);
         o[QStringLiteral("promotionName")] = l.promotionName;
         o[QStringLiteral("promotionDiscount")] = QString::number(l.promotionDiscount);
+        if (l.isService()) {
+            const ServiceCharge &s = l.service;
+            QJsonObject service;
+            service[QStringLiteral("id")] = QString::number(s.serviceId);
+            service[QStringLiteral("name")] = s.name;
+            service[QStringLiteral("category")] = s.category;
+            service[QStringLiteral("payout")] = s.payout;
+            service[QStringLiteral("amount")] = QString::number(s.amount);
+            service[QStringLiteral("fee")] = QString::number(s.fee);
+            service[QStringLiteral("feeVatRate")] = s.feeVatRate;
+            service[QStringLiteral("commission")] = QString::number(s.commission);
+            service[QStringLiteral("data")] = QJsonDocument::fromJson(fromServiceData(s.data)).array();
+            o[QStringLiteral("service")] = service;
+        }
         lines.append(o);
     }
     QJsonObject root;
@@ -238,6 +252,19 @@ SaleDraft SaleJson::toDraft(const QByteArray &json)
         l.promotionId = o.value(QStringLiteral("promotionId")).toString().toLongLong();
         l.promotionName = o.value(QStringLiteral("promotionName")).toString();
         l.promotionDiscount = o.value(QStringLiteral("promotionDiscount")).toString().toLongLong();
+        if (o.contains(QStringLiteral("service"))) {
+            const QJsonObject service = o.value(QStringLiteral("service")).toObject();
+            ServiceCharge &s = l.service;
+            s.serviceId = service.value(QStringLiteral("id")).toString().toLongLong();
+            s.name = service.value(QStringLiteral("name")).toString();
+            s.category = service.value(QStringLiteral("category")).toString();
+            s.payout = service.value(QStringLiteral("payout")).toBool();
+            s.amount = service.value(QStringLiteral("amount")).toString().toLongLong();
+            s.fee = service.value(QStringLiteral("fee")).toString().toLongLong();
+            s.feeVatRate = service.value(QStringLiteral("feeVatRate")).toInt();
+            s.commission = service.value(QStringLiteral("commission")).toString().toLongLong();
+            s.data = toServiceData(QJsonDocument(service.value(QStringLiteral("data")).toArray()).toJson());
+        }
         draft.lines << l;
     }
     return draft;
@@ -254,6 +281,31 @@ QByteArray SaleJson::fromPayments(const QList<SalePayment> &payments)
         list.append(o);
     }
     return QJsonDocument(list).toJson(QJsonDocument::Compact);
+}
+
+QByteArray SaleJson::fromServiceData(const QList<ServiceDatum> &data)
+{
+    QJsonArray list;
+    for (const ServiceDatum &d : data) {
+        QJsonObject o;
+        o[QStringLiteral("campo")] = d.name;
+        o[QStringLiteral("valor")] = d.value;
+        list.append(o);
+    }
+    return QJsonDocument(list).toJson(QJsonDocument::Compact);
+}
+
+QList<ServiceDatum> SaleJson::toServiceData(const QByteArray &json)
+{
+    QList<ServiceDatum> result;
+    for (const QJsonValue &value : QJsonDocument::fromJson(json).array()) {
+        const QJsonObject o = value.toObject();
+        ServiceDatum d;
+        d.name = o.value(QStringLiteral("campo")).toString();
+        d.value = o.value(QStringLiteral("valor")).toString();
+        result << d;
+    }
+    return result;
 }
 
 QList<SalePayment> SaleJson::toPayments(const QByteArray &json)

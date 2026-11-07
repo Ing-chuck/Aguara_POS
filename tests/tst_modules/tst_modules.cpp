@@ -92,6 +92,9 @@ private slots:
     void aHeldSaleGetsTodaysPromotions();
     void anOutageKeepsThePromotionsKnown();
     void aPromotionReachesTheTicket();
+    void sellingATopUp();
+    void aGiroReceivedHandsMoneyOut();
+    void servicesPage();
     void goodArticlesDontAsk();
     void scanningProblemsStayOnThePage();
     void quantityPrefixAndRepeatedScans();
@@ -153,6 +156,8 @@ private:
     bool openTill(Money hundredThousands = 1);
     void supervisorSaysYes();
     QWidget *showPromotions();
+    /// A top-up that asks for the phone twice, and a giro the store hands out.
+    void addServices();
     qint64 percentOff(const QString &code, Money percent, Quantity minimum = 0);
     void scan(const QString &text);
     void press(Qt::Key key);
@@ -1900,6 +1905,207 @@ void tst_Modules::aPromotionReachesTheTicket()
     press(Qt::Key_F12);
     QCOMPARE(m_core.printed.size(), 1);
     QVERIFY(m_core.printed.first().contains("Promo: PROMO 7840001"));
+}
+
+void tst_Modules::addServices()
+{
+    ServiceInfo topUp;
+    topUp.name = QStringLiteral("Recarga Tigo");
+    topUp.category = QStringLiteral("Recargas");
+    topUp.presetAmounts = { 10000, 20000 };
+    topUp.commissionRate = 4000;
+    ServiceField phone;
+    phone.name = QStringLiteral("Celular");
+    phone.type = QString::fromLatin1(ServiceFieldType::Phone);
+    phone.confirm = true;
+    topUp.fields << phone;
+    QVERIFY(m_core.services->saveService(topUp));
+
+    ServiceInfo giro;
+    giro.name = QStringLiteral("Giro recibido");
+    giro.category = QStringLiteral("Giros");
+    giro.payout = true;
+    giro.feeRate = 2000;
+    ServiceField document;
+    document.name = QStringLiteral("Cédula");
+    document.type = QString::fromLatin1(ServiceFieldType::Document);
+    giro.fields << document;
+    QVERIFY(m_core.services->saveService(giro));
+}
+
+void tst_Modules::sellingATopUp()
+{
+    QVERIFY(showSales());
+    addServices();
+    QVERIFY(openTill());
+    scan(QStringLiteral("7840002"));
+
+    // the type first, then the service: Giros comes before Recargas
+    whenDialogOpens([](QDialog *pick) {
+        auto categories = pick->findChild<QListWidget *>(QStringLiteral("servicePickCategories"));
+        auto services = pick->findChild<QListWidget *>(QStringLiteral("servicePickServices"));
+        QCOMPARE(categories->count(), 2);
+        QCOMPARE(services->item(0)->text(), QStringLiteral("Giro recibido  ·  se entrega al cliente"));
+        auto search = pick->findChild<QLineEdit *>(QStringLiteral("servicePickSearch"));
+        QTest::keyClick(search, Qt::Key_Right);
+        QCOMPARE(services->count(), 1);
+        QCOMPARE(services->item(0)->text(), QStringLiteral("Recarga Tigo"));
+        whenDialogOpens([](QDialog *form) {
+            auto number = form->findChild<QLineEdit *>(QStringLiteral("serviceField_0"));
+            auto repeat = form->findChild<QLineEdit *>(QStringLiteral("serviceRepeat_0"));
+            auto error = form->findChild<QLabel *>(QStringLiteral("serviceError"));
+            QTest::keyClicks(number, QStringLiteral("0981 123 456"));
+            QTest::keyClick(number, Qt::Key_Return);         // Enter goes on to the next field
+            QVERIFY(repeat->hasFocus());
+            QTest::keyClicks(repeat, QStringLiteral("0981123457"));
+            form->findChild<QPushButton *>(QStringLiteral("serviceAmount_20000"))->click();
+            QCOMPARE(form->findChild<QLabel *>(QStringLiteral("serviceSummary"))->text(), QStringLiteral("El cliente paga: Gs. 20.000"));
+            form->accept();
+            QVERIFY(form->isVisible());                      // the two don't match
+            QVERIFY(error->text().contains(QStringLiteral("No coinciden")));
+            QVERIFY(repeat->text().isEmpty());
+            QTest::keyClicks(repeat, QStringLiteral("0981123456"));
+            form->accept();
+        });
+        QTest::keyClick(search, Qt::Key_Return);
+    });
+    press(Qt::Key_F9);
+
+    QCOMPARE(saleLines()->rowCount(), 2);
+    QCOMPARE(saleLines()->item(1, 0)->text(), QStringLiteral("Recargas"));
+    QCOMPARE(saleLines()->item(1, 1)->text(), QStringLiteral("Recarga Tigo 0981123456"));
+    QCOMPARE(saleLines()->item(1, 5)->text(), QStringLiteral("20.000"));
+    QCOMPARE(label("saleTotal")->text(), QStringLiteral("24.950"));
+    QVERIFY(label("saleMessage")->text().contains(QStringLiteral("terminal del proveedor")));
+
+    // nothing discounts it, and F2 opens its form again
+    press(Qt::Key_F4);
+    QVERIFY(label("saleMessage")->text().contains(QStringLiteral("no lleva descuento")));
+    whenDialogOpens([](QDialog *form) {
+        QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("serviceField_0"))->text(), QStringLiteral("0981123456"));
+        auto amount = form->findChild<QLineEdit *>(QStringLiteral("serviceAmount"));
+        amount->setText(QStringLiteral("10.000"));
+        form->accept();
+    });
+    press(Qt::Key_F2);
+    QCOMPARE(label("saleTotal")->text(), QStringLiteral("14.950"));
+
+    whenDialogOpens([](QDialog *payment) { enterUntilCharged(payment); });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 0);
+    const QList<SaleRecord> sold = m_core.sales->sessionSales(m_core.cash->currentSession()->id);
+    QCOMPARE(sold.size(), 1);
+    const std::optional<SaleRecord> sale = m_core.sales->sale(sold.first().id);
+    QCOMPARE(sale->totals.services, Money(10000));
+    QCOMPARE(sale->totals.items.at(1).service.data.first().value, QStringLiteral("0981123456"));
+    QCOMPARE(sale->totals.commission, MilliMoney(400000));      // 4 % of 10.000
+}
+
+void tst_Modules::aGiroReceivedHandsMoneyOut()
+{
+    QVERIFY(showSales());
+    addServices();
+    QVERIFY(openTill());
+    const Money before = m_core.cash->sessionReport(m_core.cash->currentSession()->id)->expectedCash;
+    scan(QStringLiteral("7840002"));
+    whenDialogOpens([](QDialog *pick) {
+        whenDialogOpens([](QDialog *form) {
+            QTest::keyClicks(form->findChild<QLineEdit *>(QStringLiteral("serviceField_0")), QStringLiteral("1.234.567"));
+            auto amount = form->findChild<QLineEdit *>(QStringLiteral("serviceAmount"));
+            amount->setText(QStringLiteral("100000"));
+            QCOMPARE(form->findChild<QLabel *>(QStringLiteral("serviceSummary"))->text(), QStringLiteral("Entregar al cliente: Gs. 98.000"));
+            QTest::keyClick(amount, Qt::Key_Return);         // the last field: it adds the service
+        });
+        pick->accept();
+    });
+    press(Qt::Key_F9);
+    QCOMPARE(saleLines()->rowCount(), 2);
+    QCOMPARE(saleLines()->item(1, 2)->text(), QStringLiteral("entrega"));
+    QCOMPARE(label("saleTotalHeading")->text(), QStringLiteral("A ENTREGAR"));
+    QCOMPARE(label("saleTotal")->text(), QStringLiteral("93.050"));     // 100.000 - 2.000 - 4.950
+
+    whenDialogOpens([](QDialog *payout) {
+        QCOMPARE(payout->findChild<QLabel *>(QStringLiteral("payoutTotal"))->text(), QStringLiteral("Gs. 93.050"));
+        payout->accept();
+    });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 0);
+    QCOMPARE(label("lastChange")->text(), QStringLiteral("Entregar: Gs. 93.050"));
+    QCOMPARE(label("saleTotalHeading")->text(), QStringLiteral("TOTAL"));
+    QCOMPARE(m_core.cash->sessionReport(m_core.cash->currentSession()->id)->expectedCash, before - 93050);
+
+    // the drawer has 6.950 left: another giro doesn't fit, and it says so without saying how much there is
+    whenDialogOpens([](QDialog *pick) {
+        whenDialogOpens([](QDialog *form) {
+            form->findChild<QLineEdit *>(QStringLiteral("serviceField_0"))->setText(QStringLiteral("1234567"));
+            form->findChild<QLineEdit *>(QStringLiteral("serviceAmount"))->setText(QStringLiteral("50000"));
+            form->accept();
+        });
+        pick->accept();
+    });
+    press(Qt::Key_F9);
+    press(Qt::Key_F12);                                 // no dialog opens
+    QCOMPARE(label("saleMessage")->text(), QStringLiteral("El efectivo de la caja no alcanza para entregar Gs. 49.000."));
+    QCOMPARE(saleLines()->rowCount(), 1);               // the sale waits on the screen
+}
+
+void tst_Modules::servicesPage()
+{
+    openUsers();
+    auto factory = load(QStringLiteral("modulo_ventas_servicios.dll"));
+    auto provider = qobject_cast<PermissionProvider *>(factory);
+    QVERIFY(provider);
+    QVERIFY(m_users->registerPermissions(provider->permissions()));
+    QVERIFY(m_users->login(QStringLiteral("encargado"), QStringLiteral("clave123")));
+    m_page = dynamic_cast<WidgetModuleInterface *>(factory)->createWidget();
+    m_page->resize(1100, 700);
+    m_page->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_page));
+
+    whenDialogOpens([](QDialog *dialog) {
+        dialog->findChild<QComboBox *>(QStringLiteral("serviceTemplate"))->setCurrentIndex(1);     // a top-up
+        QCOMPARE(dialog->findChild<QComboBox *>(QStringLiteral("serviceCategory"))->currentText(), QStringLiteral("Recargas"));
+        QCOMPARE(dialog->findChild<QTableWidget *>(QStringLiteral("serviceFields"))->rowCount(), 1);
+        auto name = dialog->findChild<QLineEdit *>(QStringLiteral("serviceName"));
+        QTest::keyClicks(name, QStringLiteral("Recarga Personal"));
+        QTest::keyClick(name, Qt::Key_Return);              // Enter doesn't save
+        QVERIFY(dialog->isVisible());
+        dialog->findChild<QLineEdit *>(QStringLiteral("serviceCommissionRate"))->setText(QStringLiteral("4,5"));
+        dialog->findChild<QLineEdit *>(QStringLiteral("serviceFeeFixed"))->setText(QStringLiteral("500"));
+        QCOMPARE(dialog->findChild<QLabel *>(QStringLiteral("serviceExample"))->text(),
+                 QStringLiteral("Con Gs. 100.000: el cliente paga Gs. 100.500. La tienda gana Gs. 500 de cargo y Gs. 4.500 de comisión."));
+        dialog->findChild<QLineEdit *>(QStringLiteral("serviceCommissionRate"))->setText(QStringLiteral("abc"));
+        dialog->findChild<QPushButton *>(QStringLiteral("serviceSave"))->click();
+        QVERIFY(dialog->isVisible());
+        QVERIFY(dialog->findChild<QLabel *>(QStringLiteral("serviceDialogError"))->text().contains(QStringLiteral("comisión")));
+        dialog->findChild<QLineEdit *>(QStringLiteral("serviceCommissionRate"))->setText(QStringLiteral("4,5"));
+        dialog->findChild<QPushButton *>(QStringLiteral("serviceSave"))->click();
+    });
+    m_page->findChild<QPushButton *>(QStringLiteral("serviceAdd"))->click();
+
+    auto table = m_page->findChild<QTableWidget *>(QStringLiteral("serviceTable"));
+    QCOMPARE(table->rowCount(), 1);
+    QCOMPARE(table->item(0, 0)->text(), QStringLiteral("Recarga Personal"));
+    QCOMPARE(table->item(0, 3)->text(), QStringLiteral("Gs. 500"));
+    QCOMPARE(table->item(0, 4)->text(), QStringLiteral("4,5 %"));
+    const ServiceInfo saved = m_core.services->services().first();
+    QCOMPARE(saved.commissionRate, 4500);
+    QCOMPARE(saved.presetAmounts.size(), 6);
+    QVERIFY(saved.fields.first().confirm);
+
+    // another company of the same kind starts from this one
+    whenDialogOpens([](QDialog *dialog) {
+        auto name = dialog->findChild<QLineEdit *>(QStringLiteral("serviceName"));
+        QCOMPARE(name->text(), QStringLiteral("Recarga Personal (copia)"));
+        name->setText(QStringLiteral("Recarga Claro"));
+        dialog->findChild<QPushButton *>(QStringLiteral("serviceSave"))->click();
+    });
+    m_page->findChild<QPushButton *>(QStringLiteral("serviceCopy"))->click();
+    QCOMPARE(table->rowCount(), 2);
+
+    whenDialogOpens([](QDialog *ask) { ask->accept(); });
+    m_page->findChild<QPushButton *>(QStringLiteral("serviceToggle"))->click();
+    QCOMPARE(m_core.services->services().size(), 1);
 }
 
 void tst_Modules::customersPage()

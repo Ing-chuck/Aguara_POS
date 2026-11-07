@@ -21,7 +21,8 @@ class SalesModule : public AguaraWidget
 public:
     SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                 CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
-                ReturnService *returns, PromotionService *promotions, QWidget *parent = nullptr);
+                ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
+                QWidget *parent = nullptr);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -51,6 +52,9 @@ private:
     /// gives way if the two together would pass the line.
     void applyPromotion(SaleLine &line);
     void searchArticle();
+    /// A top-up, a bill, a giro: its type, then what it asks for.
+    void addService();
+    void editService(int row);
     void changeQuantity();
     void removeLine();
     void discountLine();
@@ -83,6 +87,7 @@ private:
     CustomerService *customers;
     ReturnService *returns;
     PromotionService *promotions;
+    ServiceCatalog *services;
 
     SaleDraft draft;
     QHash<QString, QList<Promotion>> offers;    // by article: what an outage still knows
@@ -98,6 +103,7 @@ private:
     QTableWidget *table = nullptr;
     QLabel *message = nullptr;
     QLabel *connectionBanner = nullptr;
+    QLabel *totalHeading = nullptr;
     QLabel *totalLabel = nullptr;
     QLabel *subtotalLabel = nullptr;
     QLabel *discountLabel = nullptr;

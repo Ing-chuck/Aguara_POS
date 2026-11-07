@@ -83,6 +83,9 @@ QByteArray fromDraft(const SaleDraft &draft);
 SaleDraft toDraft(const QByteArray &json);
 QByteArray fromPayments(const QList<SalePayment> &payments);
 QList<SalePayment> toPayments(const QByteArray &json);
+/// What a service asked for, as ventas_servicios.datos keeps it.
+QByteArray fromServiceData(const QList<ServiceDatum> &data);
+QList<ServiceDatum> toServiceData(const QByteArray &json);
 }
 
 #endif // SALEOUTBOX_H

@@ -322,7 +322,8 @@ void ReportsPage::showResult()
         for (int c = 0; c < result->columns.size(); ++c) {
             const ReportCell kind = result->columns.at(c).kind;
             auto item = new QTableWidgetItem(c < values.size() ? AguaraReport::formatCell(kind, values.at(c)) : QString());
-            if (kind == ReportCell::Money || kind == ReportCell::Integer || kind == ReportCell::Quantity || kind == ReportCell::Percent)
+            if (kind == ReportCell::Money || kind == ReportCell::MilliMoney || kind == ReportCell::Integer
+                || kind == ReportCell::Quantity || kind == ReportCell::Percent)
                 item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             if (strong) {
                 QFont font = item->font();

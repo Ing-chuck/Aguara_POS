@@ -39,6 +39,31 @@ constexpr const char *Paid   = "cobrada";
 constexpr const char *Voided = "anulada";
 }
 
+/// One thing the service asked for: "Teléfono" 0981 123456.
+struct ServiceDatum {
+    QString name;
+    QString value;
+};
+
+/// A service on a sale: a top-up, a bill, a giro. The store takes the money for
+/// someone else, or hands it out (`payout`): that money is not the store's, and
+/// it never counts as sold. What the store earns is the customer's `fee`, which
+/// is charged and carries IVA, and the `commission` the provider pays later.
+struct ServiceCharge {
+    qint64  serviceId = 0;          ///< 0: the line is an article
+    QString name;                   ///< as on the day of the sale
+    QString category;               ///< "Recargas", "Pagos", "Giros"
+    bool    payout = false;         ///< the store gives `amount` to the customer
+    Money   amount = 0;             ///< always positive: `payout` says which way
+    Money   fee = 0;                ///< what the customer pays the store for it
+    int     feeVatRate = 10;
+    MilliMoney commission = 0;      ///< what the provider owes the store
+    QList<ServiceDatum> data;
+
+    /// What it adds to the sale: the fee, plus the amount or minus it.
+    Money signedAmount() const { return payout ? -amount : amount; }
+};
+
 /// A line of the sale being rung up.
 struct SaleLine {
     QString  code;
@@ -57,6 +82,11 @@ struct SaleLine {
     qint64   promotionId = 0;       ///< 0: none
     QString  promotionName;         ///< as it was on the day of the sale
     Money    promotionDiscount = 0;
+    /// A service instead of an article: then `code` is empty, the quantity is
+    /// one and nothing discounts it.
+    ServiceCharge service;
+
+    bool isService() const { return service.serviceId != 0; }
 };
 
 /// The sale being rung up: it lives in the screen until it is paid or held.
@@ -84,12 +114,18 @@ struct SaleItem {
     qint64   promotionId = 0;       ///< see SaleLine
     QString  promotionName;
     Money    promotionDiscount = 0; ///< the part of `discount` that it gave
+    ServiceCharge service;          ///< see SaleLine: `net` is its signedAmount() + fee
+
+    bool isService() const { return service.serviceId != 0; }
 };
 
 /// What a sale adds up to. Exact: the items' `net` sum `net`. Before payment
 /// there is no rounding and total == net: the customer owes the exact amount.
 /// Rounding comes from paying in cash, and only on what is paid in cash (see
 /// AguaraSale::cashRounding()); a saved sale has total = net + rounding.
+///
+/// net = taxed10 + taxed5 + exempt + services. With services paid out, net can
+/// be below zero: then the store hands the customer money.
 struct SaleTotals {
     QList<SaleItem> items;
     Money gross = 0;
@@ -102,6 +138,11 @@ struct SaleTotals {
     Money taxed5 = 0;
     Money vat5 = 0;
     Money exempt = 0;
+    /// Others' money in the sale: services collected less services paid out.
+    /// Not sold, and not in the IVA figures. Their fees are.
+    Money services = 0;
+    /// Of the items: what the providers owe the store. Not in the sale's money.
+    MilliMoney commission = 0;
 };
 
 struct SalePayment {
@@ -157,15 +198,18 @@ namespace AguaraSale {
 constexpr Money CashStep = 50;
 
 /// What rounds an amount paid in cash to the nearest CashStep. Pass only the
-/// part paid in cash: of 15.625 with 10.000 by card, the 5.625.
+/// part paid in cash: of 15.625 with 10.000 by card, the 5.625. Below zero, the
+/// money the store hands out, it rounds the same way: -70.030 to -70.050.
 constexpr Money cashRounding(Money cashAmount)
 {
-    return (cashAmount + CashStep / 2) / CashStep * CashStep - cashAmount;
+    return cashAmount < 0 ? -((-cashAmount + CashStep / 2) / CashStep * CashStep + cashAmount)
+                          : (cashAmount + CashStep / 2) / CashStep * CashStep - cashAmount;
 }
 
 /// What is left to pay in cash when `electronic` of `net` went by card or
 /// transfer. Cash is always worked out last. It can be 0 with a few guaraníes
-/// left: no coin pays them, so they round away.
+/// left: no coin pays them, so they round away. Below zero: what the store
+/// hands the customer, in cash.
 constexpr Money cashDue(Money net, Money electronic)
 {
     return net - electronic + cashRounding(net - electronic);
@@ -181,14 +225,15 @@ AGUARA_EXPORT QString methodName(const QString &method);
 /// As a code is kept and compared: trimmed, in capitals.
 AGUARA_EXPORT QString normalizeReference(const QString &reference);
 
-/// quantity * unitPrice, or the scale's price
+/// quantity * unitPrice, or the scale's price. A service: signedAmount() + fee.
 AGUARA_EXPORT Money lineGross(const SaleLine &line);
 /// What the line costs with its promotion: what the cashier's discounts are on.
 AGUARA_EXPORT Money linePromoted(const SaleLine &line);
 
 /// Works a sale out: each line's share of the sale's discount (so the shares
 /// add up exactly), IVA line by line with vatIncluded(), and totals by rate.
-/// The result is exact: no rounding.
+/// The result is exact: no rounding. Services take no share of the discount,
+/// and only their fee has IVA.
 AGUARA_EXPORT SaleTotals totals(const SaleDraft &draft);
 
 /// "001-000123": register and number, as printed.
@@ -206,7 +251,9 @@ public:
     /// Charge a sale. Cards and transfers pay exact amounts, each with its code,
     /// and can't exceed the sale: they give no change. What they leave is paid
     /// in cash, the only part that rounds (see cashDue()). No payments at all
-    /// is right only if nothing is owed. Everything is saved in one transaction:
+    /// is right only if nothing is owed. A sale below zero (services paid out)
+    /// takes no cards: its cash payment is saved with the money handed out as
+    /// change. Everything is saved in one transaction:
     /// the sale, its lines, the payments, the stock movements and the number.
     /// Returns the sale's id, or 0 if it wasn't charged.
     ///

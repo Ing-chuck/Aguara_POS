@@ -73,6 +73,21 @@ QString ClosingSheet::html(const CashSessionReport &r)
         + row(tr("Gravado 5 %"), money(r.taxed5)) + row(tr("IVA 5 %"), money(r.vat5))
         + row(tr("Exento"), money(r.exempt)));
 
+    if (!r.services.isEmpty()) {
+        QString services;
+        Money net = 0;
+        for (const ServiceTotal &t : r.services) {
+            services += row(tr("%1 (%2): cargos %3, comisión Gs. %4").replace(QLatin1String("%1"), t.name)
+                                .replace(QLatin1String("%2"), QString::number(t.count))
+                                .replace(QLatin1String("%3"), money(t.fees))
+                                .replace(QLatin1String("%4"), AguaraMoney::formatMilli(t.commission)),
+                            money(t.collected - t.paidOut));
+            net += t.collected - t.paidOut;
+        }
+        services += row(tr("Cobrado menos pagado, de terceros"), money(net), true);
+        body += section(tr("Servicios"), services);
+    }
+
     QString payments;
     for (const PaymentTotal &p : r.payments)
         payments += row(AguaraSale::methodName(p.method), money(p.amount));
@@ -151,6 +166,19 @@ Receipt ClosingSheet::receipt(const CashSessionReport &r)
     out.add(tr("IVA 5 %"), money(r.vat5));
     out.add(tr("Exento"), money(r.exempt));
     out.rule();
+
+    if (!r.services.isEmpty()) {
+        out.add(tr("Servicios"), QString(), ReceiptLine::Strong);
+        Money net = 0;
+        for (const ServiceTotal &t : r.services) {
+            out.add(QStringLiteral("%1 (%2)").arg(t.name).arg(t.count), money(t.collected - t.paidOut));
+            out.add(tr("  cargos %1, comisión Gs. %2").replace(QLatin1String("%1"), money(t.fees))
+                        .replace(QLatin1String("%2"), AguaraMoney::formatMilli(t.commission)));
+            net += t.collected - t.paidOut;
+        }
+        out.add(tr("De terceros"), money(net), ReceiptLine::Strong);
+        out.rule();
+    }
 
     out.add(tr("Por medio de pago"), QString(), ReceiptLine::Strong);
     for (const PaymentTotal &p : r.payments)

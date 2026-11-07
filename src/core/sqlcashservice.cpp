@@ -458,7 +458,7 @@ std::optional<CashSessionReport> SqlCashService::sessionReport(qint64 sessionId)
 
     QSqlQuery totals(db());
     totals.prepare(QStringLiteral(
-        "SELECT estado, COUNT(*), CAST(SUM(total) AS BIGINT), CAST(SUM(descuento) AS BIGINT),"
+        "SELECT estado, COUNT(*), CAST(SUM(total - servicios) AS BIGINT), CAST(SUM(descuento) AS BIGINT),"
         " CAST(SUM(redondeo) AS BIGINT), CAST(SUM(gravado10) AS BIGINT), CAST(SUM(iva10) AS BIGINT),"
         " CAST(SUM(gravado5) AS BIGINT), CAST(SUM(iva5) AS BIGINT), CAST(SUM(exento) AS BIGINT)"
         " FROM ventas WHERE sesion_id = ? GROUP BY estado"));
@@ -537,6 +537,30 @@ std::optional<CashSessionReport> SqlCashService::sessionReport(qint64 sessionId)
         if (s.method == QLatin1String(PaymentMethod::Cash))
             r.cashRefunds += s.amount;
         r.returns << s;
+    }
+
+    QSqlQuery services(db());
+    services.prepare(QStringLiteral(
+        "SELECT s.servicio, s.tipo, COUNT(*),"
+        " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
+        " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN 0 ELSE s.monto END) AS BIGINT),"
+        " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT)"
+        " FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.sesion_id = ? AND v.estado = ?"
+        " GROUP BY s.tipo, s.servicio ORDER BY s.tipo, s.servicio"));
+    services.addBindValue(sessionId);
+    services.addBindValue(QString::fromLatin1(SaleState::Paid));
+    if (!exec(services))
+        return std::nullopt;
+    while (services.next()) {
+        ServiceTotal t;
+        t.name = services.value(0).toString();
+        t.category = services.value(1).toString();
+        t.count = services.value(2).toInt();
+        t.collected = services.value(3).toLongLong();
+        t.paidOut = services.value(4).toLongLong();
+        t.fees = services.value(5).toLongLong();
+        t.commission = services.value(6).toLongLong();
+        r.services << t;
     }
 
     r.movements = movements(sessionId);

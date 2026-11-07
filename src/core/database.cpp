@@ -1087,5 +1087,69 @@ QList<Migration> coreMigrations()
     v11.sqlite = promotionsSchema(false);
     v11.postgresql = promotionsSchema(true);
 
-    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11 };
+    // Services: top-ups, bills, giros. Rates in thousandths of a percent, the
+    // commission in thousandths of a guaraní. A sale's service keeps what it was
+    // charged, and its line number is shared with ventas_items: the ticket's order.
+    const auto servicesSchema = [](bool postgres) {
+        const QString id = postgres ? QStringLiteral("BIGSERIAL PRIMARY KEY") : QStringLiteral("INTEGER PRIMARY KEY AUTOINCREMENT");
+        const QString big = postgres ? QStringLiteral("BIGINT") : QStringLiteral("INTEGER");
+        const QStringList statements = {
+            QStringLiteral(
+                "CREATE TABLE servicios ("
+                " id               $ID,"
+                " nombre           TEXT    NOT NULL,"
+                " tipo             TEXT    NOT NULL,"
+                " pago_al_cliente  INTEGER NOT NULL DEFAULT 0,"
+                " monto_minimo     $BIG    NOT NULL DEFAULT 0,"
+                " monto_maximo     $BIG    NOT NULL DEFAULT 0,"
+                " montos           TEXT    NOT NULL DEFAULT '',"            // "10000 20000 50000"
+                " cargo_fijo       $BIG    NOT NULL DEFAULT 0,"
+                " cargo_tasa       INTEGER NOT NULL DEFAULT 0,"
+                " cargo_editable   INTEGER NOT NULL DEFAULT 0,"
+                " cargo_iva        INTEGER NOT NULL DEFAULT 10,"
+                " comision_fija    $BIG    NOT NULL DEFAULT 0,"
+                " comision_tasa    INTEGER NOT NULL DEFAULT 0,"
+                " activo           INTEGER NOT NULL DEFAULT 1)"),
+            QStringLiteral(
+                "CREATE TABLE servicio_campos ("
+                " servicio_id $BIG    NOT NULL REFERENCES servicios(id),"
+                " orden       INTEGER NOT NULL,"
+                " nombre      TEXT    NOT NULL,"
+                " tipo        TEXT    NOT NULL DEFAULT 'texto',"
+                " obligatorio INTEGER NOT NULL DEFAULT 1,"
+                " minimo      INTEGER NOT NULL DEFAULT 0,"
+                " maximo      INTEGER NOT NULL DEFAULT 0,"
+                " confirmar   INTEGER NOT NULL DEFAULT 0,"
+                " PRIMARY KEY (servicio_id, orden))"),
+            QStringLiteral(
+                "CREATE TABLE ventas_servicios ("
+                " id              $ID,"
+                " venta_id        $BIG    NOT NULL REFERENCES ventas(id),"
+                " linea           INTEGER NOT NULL,"
+                " servicio_id     $BIG    NOT NULL REFERENCES servicios(id),"
+                " servicio        TEXT    NOT NULL,"
+                " tipo            TEXT    NOT NULL,"
+                " pago_al_cliente INTEGER NOT NULL DEFAULT 0,"
+                " monto           $BIG    NOT NULL CHECK (monto > 0),"
+                " cargo           $BIG    NOT NULL DEFAULT 0 CHECK (cargo >= 0),"
+                " cargo_iva_tasa  INTEGER NOT NULL DEFAULT 10,"
+                " cargo_iva       $BIG    NOT NULL DEFAULT 0,"
+                " comision        $BIG    NOT NULL DEFAULT 0,"                // thousandths of a guaraní
+                " datos           TEXT    NOT NULL DEFAULT '[]')"),         // [{"campo": ..., "valor": ...}]
+            QStringLiteral("CREATE INDEX ventas_servicios_venta ON ventas_servicios (venta_id)"),
+            QStringLiteral("ALTER TABLE ventas ADD COLUMN servicios $BIG NOT NULL DEFAULT 0"),
+        };
+        QStringList result;
+        for (QString sql : statements)
+            result << sql.replace(QLatin1String("$ID"), id).replace(QLatin1String("$BIG"), big);
+        return result;
+    };
+
+    Migration v12;
+    v12.version = 12;
+    v12.description = QStringLiteral("services: top-ups, bills, giros");
+    v12.sqlite = servicesSchema(false);
+    v12.postgresql = servicesSchema(true);
+
+    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12 };
 }

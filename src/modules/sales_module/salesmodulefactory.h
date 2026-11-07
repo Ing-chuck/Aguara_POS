@@ -34,6 +34,7 @@ private:
     CustomerService *customers = nullptr;
     ReturnService *returns = nullptr;
     PromotionService *promotions = nullptr;
+    ServiceCatalog *services = nullptr;
 };
 
 #endif // SALESMODULEFACTORY_H

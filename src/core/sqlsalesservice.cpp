@@ -8,9 +8,11 @@
 #include "stockledger.h"
 
 #include <inventoryservice.h>
+#include <servicecatalog.h>
 #include <userservice.h>
 
 #include <QHash>
+#include <QMap>
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -96,6 +98,8 @@ QString SqlSalesService::userName() const
 bool SqlSalesService::validateArticles(const SaleDraft &draft) const
 {
     for (const SaleLine &line : draft.lines) {
+        if (line.isService())
+            continue;
         if (!m_products->product(line.code)) {
             m_lastError = tr("El artículo %1 no existe.").arg(line.code);
             return false;
@@ -113,6 +117,15 @@ bool SqlSalesService::validate(const SaleDraft &draft, const SaleTotals &totals)
     }
     Money afterLineDiscounts = 0;
     for (const SaleLine &line : draft.lines) {
+        if (line.isService()) {
+            const ServiceCharge &service = line.service;
+            if (service.name.isEmpty() || service.amount <= 0 || service.fee < 0 || service.commission < 0
+                || line.quantity != AguaraQuantity::One || line.discount != 0 || line.promotionDiscount != 0) {
+                m_lastError = tr("Revise el servicio %1.").arg(service.name);
+                return false;
+            }
+            continue;
+        }
         const Money gross = AguaraSale::lineGross(line);
         if (line.quantity <= 0 || line.unitPrice < 0) {
             m_lastError = tr("Revise la cantidad y el precio de %1.").arg(line.description);
@@ -276,7 +289,11 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
         electronic += p.amount;
         settled->append(p);
     }
-    if (electronic > totals->net) {
+    if (electronic > 0 && totals->net <= 0) {
+        m_lastError = tr("La venta entrega dinero al cliente: se paga en efectivo.");
+        return false;
+    }
+    if (electronic > qMax<Money>(totals->net, 0)) {
         m_lastError = tr("Los pagos superan el total de Gs. %1, y tarjetas y transferencias no dan vuelto.")
                           .arg(AguaraMoney::format(totals->net));
         return false;
@@ -291,6 +308,11 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
     if (cash && due == 0) {
         m_lastError = tr("No queda nada por pagar en efectivo.");
         return false;
+    }
+    if (!cash && due < 0) {             // services paid out: the money handed over is the change
+        SalePayment out;
+        out.method = QString::fromLatin1(PaymentMethod::Cash);
+        cash = out;
     }
     if (cash) {
         cash->change = tendered - due;
@@ -442,8 +464,10 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
 
     // Read before the transaction: costs and how much stock is left
     QHash<QString, Product> articles;
-    for (const SaleLine &line : entry.draft.lines)
-        articles.insert(line.code, *m_products->product(line.code));
+    for (const SaleLine &line : entry.draft.lines) {
+        if (!line.isService())
+            articles.insert(line.code, *m_products->product(line.code));
+    }
 
     // Charged without a server, nobody could check its vouchers then
     QStringList repeated;
@@ -470,7 +494,7 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
     head.prepare(QStringLiteral(
         "INSERT INTO ventas (uuid, caja_id, sesion_id, numero, fecha, usuario, estado, impresiones, cliente_id,"
         " cliente_nombre, cliente_documento, bruto, descuento, neto, redondeo, total, gravado10, iva10, gravado5,"
-        " iva5, exento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        " iva5, exento, servicios) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     head.addBindValue(entry.uuid);
     head.addBindValue(entry.registerId);
     head.addBindValue(entry.sessionId);
@@ -483,7 +507,7 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
     head.addBindValue(entry.draft.customerName);
     head.addBindValue(entry.draft.customerDocument);
     for (Money value : { totals.gross, totals.discount, totals.net, totals.rounding, totals.total,
-                         totals.taxed10, totals.vat10, totals.taxed5, totals.vat5, totals.exempt })
+                         totals.taxed10, totals.vat10, totals.taxed5, totals.vat5, totals.exempt, totals.services })
         head.addBindValue(value);
     if (!exec(head)) {
         rollback();
@@ -495,6 +519,30 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
     QHash<QString, Quantity> sold;
     int position = 0;
     for (const SaleItem &item : totals.items) {
+        if (item.isService()) {
+            const ServiceCharge &service = item.service;
+            QSqlQuery line(db());
+            line.prepare(QStringLiteral(
+                "INSERT INTO ventas_servicios (venta_id, linea, servicio_id, servicio, tipo, pago_al_cliente, monto,"
+                " cargo, cargo_iva_tasa, cargo_iva, comision, datos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+            line.addBindValue(id);
+            line.addBindValue(++position);
+            line.addBindValue(service.serviceId);
+            line.addBindValue(service.name);
+            line.addBindValue(service.category);
+            line.addBindValue(service.payout ? 1 : 0);
+            line.addBindValue(service.amount);
+            line.addBindValue(service.fee);
+            line.addBindValue(service.feeVatRate);
+            line.addBindValue(item.vat);
+            line.addBindValue(service.commission);
+            line.addBindValue(QString::fromUtf8(SaleJson::fromServiceData(service.data)));
+            if (!exec(line)) {
+                rollback();
+                return failure(generation);
+            }
+            continue;
+        }
         const Money cost = articles.value(item.code).cost;
         QSqlQuery line(db());
         line.prepare(QStringLiteral(
@@ -678,7 +726,7 @@ QList<SaleRecord> SqlSalesService::readSales(const QString &where, const QVarian
     q.prepare(QStringLiteral(
         "SELECT id, caja_id, sesion_id, numero, fecha, usuario, estado, bruto, descuento, neto, redondeo, total,"
         " gravado10, iva10, gravado5, iva5, exento, anulada_por, anulada_fecha, motivo, impresiones,"
-        " cliente_id, cliente_nombre, cliente_documento FROM ventas ") + where);
+        " cliente_id, cliente_nombre, cliente_documento, servicios FROM ventas ") + where);
     for (const QVariant &value : values)
         q.addBindValue(value);
     if (!exec(q))
@@ -709,6 +757,7 @@ QList<SaleRecord> SqlSalesService::readSales(const QString &where, const QVarian
         s.customerId = q.value(21).toLongLong();
         s.customerName = q.value(22).toString();
         s.customerDocument = q.value(23).toString();
+        s.totals.services = q.value(24).toLongLong();
         result << s;
     }
     return result;
@@ -725,10 +774,11 @@ std::optional<SaleRecord> SqlSalesService::sale(qint64 id) const
     }
     SaleRecord record = found.first();
 
+    QMap<int, SaleItem> lines;              // articles and services share the numbering
     QSqlQuery items(db());
     items.prepare(QStringLiteral(
         "SELECT producto_codigo, descripcion, unidad, decimales, cantidad, precio_unitario, bruto, descuento, importe,"
-        " iva_tasa, iva, promocion_id, promocion, descuento_promocion FROM ventas_items WHERE venta_id = ? ORDER BY linea"));
+        " iva_tasa, iva, promocion_id, promocion, descuento_promocion, linea FROM ventas_items WHERE venta_id = ?"));
     items.addBindValue(id);
     if (!exec(items))
         return std::nullopt;
@@ -748,8 +798,38 @@ std::optional<SaleRecord> SqlSalesService::sale(qint64 id) const
         item.promotionId = items.value(11).toLongLong();
         item.promotionName = items.value(12).toString();
         item.promotionDiscount = items.value(13).toLongLong();
-        record.totals.items << item;
+        lines.insert(items.value(14).toInt(), item);
     }
+    items.finish();
+
+    QSqlQuery services(db());
+    services.prepare(QStringLiteral(
+        "SELECT linea, servicio_id, servicio, tipo, pago_al_cliente, monto, cargo, cargo_iva_tasa, cargo_iva, comision,"
+        " datos FROM ventas_servicios WHERE venta_id = ?"));
+    services.addBindValue(id);
+    if (!exec(services))
+        return std::nullopt;
+    while (services.next()) {
+        SaleItem item;
+        ServiceCharge &s = item.service;
+        s.serviceId = services.value(1).toLongLong();
+        s.name = services.value(2).toString();
+        s.category = services.value(3).toString();
+        s.payout = services.value(4).toInt() != 0;
+        s.amount = services.value(5).toLongLong();
+        s.fee = services.value(6).toLongLong();
+        s.feeVatRate = services.value(7).toInt();
+        s.commission = services.value(9).toLongLong();
+        s.data = SaleJson::toServiceData(services.value(10).toString().toUtf8());
+        item.description = AguaraService::lineDescription(s);
+        item.quantity = AguaraQuantity::One;
+        item.gross = item.net = item.unitPrice = s.signedAmount() + s.fee;
+        item.vatRate = s.feeVatRate;
+        item.vat = services.value(8).toLongLong();
+        record.totals.commission += s.commission;
+        lines.insert(services.value(0).toInt(), item);
+    }
+    record.totals.items = lines.values();
 
     QSqlQuery payments(db());
     payments.prepare(QStringLiteral("SELECT medio, monto, vuelto, referencia FROM ventas_pagos WHERE venta_id = ? ORDER BY id"));
@@ -841,6 +921,8 @@ bool SqlSalesService::voidSale(qint64 id, const QString &reason)
     }
     StockLedger ledger(m_monitor, m_connectionName, &m_lastError, m_users);
     for (const SaleItem &item : record->totals.items) {
+        if (item.isService())
+            continue;                   // the provider reverses it, if it can
         const std::optional<Product> p = m_products->product(item.code);
         if (!ledger.move(item.code, StockMovementType::Return, item.quantity, p ? p->cost : 0, reason.trimmed(),
                          tr("Anulación de la venta %1").arg(printed))) {

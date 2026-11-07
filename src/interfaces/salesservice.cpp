@@ -6,6 +6,8 @@ namespace AguaraSale {
 
 Money lineGross(const SaleLine &line)
 {
+    if (line.isService())
+        return line.service.signedAmount() + line.service.fee;
     return line.fixedAmount > 0 ? line.fixedAmount : AguaraQuantity::lineTotal(line.unitPrice, line.quantity);
 }
 
@@ -33,7 +35,14 @@ SaleTotals totals(const SaleDraft &draft)
         item.promotionId = line.promotionId;
         item.promotionName = line.promotionName;
         item.promotionDiscount = line.promotionDiscount;
-        afterLineDiscounts += item.net;
+        item.service = line.service;
+        if (item.isService()) {          // nothing discounts others' money
+            item.discount = 0;
+            item.promotionDiscount = 0;
+            item.net = item.gross;
+        } else {
+            afterLineDiscounts += item.net;
+        }
         t.items << item;
     }
 
@@ -45,6 +54,8 @@ SaleTotals totals(const SaleDraft &draft)
     for (SaleItem &item : t.items) {
         if (afterLineDiscounts <= 0)
             break;
+        if (item.isService())
+            continue;
         const Money base = item.net;
         runningBase += base;
         const Money reached = (saleDiscount * runningBase + afterLineDiscounts / 2) / afterLineDiscounts;
@@ -55,18 +66,25 @@ SaleTotals totals(const SaleDraft &draft)
     }
 
     for (SaleItem &item : t.items) {
-        item.vat = AguaraMoney::vatIncluded(item.net, item.vatRate);
+        // a service: the store's part is its fee, the rest is someone else's
+        const Money taxable = item.isService() ? item.service.fee : item.net;
+        if (item.isService()) {
+            item.vatRate = item.service.feeVatRate;
+            t.services += item.service.signedAmount();
+            t.commission += item.service.commission;
+        }
+        item.vat = AguaraMoney::vatIncluded(taxable, item.vatRate);
         t.gross += item.gross;
         t.discount += item.discount;
         t.net += item.net;
         if (item.vatRate == 10) {
-            t.taxed10 += item.net;
+            t.taxed10 += taxable;
             t.vat10 += item.vat;
         } else if (item.vatRate == 5) {
-            t.taxed5 += item.net;
+            t.taxed5 += taxable;
             t.vat5 += item.vat;
         } else {
-            t.exempt += item.net;
+            t.exempt += taxable;
         }
     }
 

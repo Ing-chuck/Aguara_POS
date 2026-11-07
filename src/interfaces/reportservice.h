@@ -55,6 +55,7 @@ enum class ReportCell {
     Money,                      ///< Money
     Quantity,                   ///< Quantity: thousandths
     Percent,                    ///< double
+    MilliMoney,                 ///< MilliMoney: a commission, to the thousandth
     Date,
     DateTime
 };

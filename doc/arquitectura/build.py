@@ -134,9 +134,9 @@ def general():
     s.text(90, 470, 'modules\\  (un plugin modulo_*.dll por módulo)', 13, True)
     names = [('Inventario', 'control_inventario'), ('Clientes', 'customers'), ('Importar', 'importar'),
              ('Ventas', 'sales_module'), ('Reportes', 'stats'), ('Usuarios', 'usuarios'),
-             ('Promociones', 'ventas_ promociones')]
+             ('Promociones', 'ventas_ promociones'), ('Servicios', 'ventas_ servicios')]
     for i, (name, file) in enumerate(names):
-        s.box(84 + i * 117, 485, 110, 70, name, file.split(), fill=SURFACE)
+        s.box(80 + i * 104, 485, 98, 70, name, file.split(), fill=SURFACE)
     s.text(90, 588, 'Un módulo no usa SQL: pide servicios al core en initialize().', 12, False, MUTED)
     s.line([(490, 445), (490, 390)])
     s.label(490, 421, 'usan')
@@ -213,7 +213,8 @@ def core():
         ('SqlCustomerService', 'clientes'),
         ('SqlReturnService', 'devoluciones, notas de crédito'),
         ('SqlReportService', 'reportes, CSV y PDF'),
-        ('SqlPromotionService', 'promociones')], per_row=5, foot=26)
+        ('SqlPromotionService', 'promociones'),
+        ('SqlServiceCatalog', 'servicios')], per_row=5, foot=26)
     s.text(60, 584, 'Sales usa Product y Cash. Return y Print usan Sales y Cash. Inventory y Report usan Product.',
            12, False, MUTED)
     band(615, 105, 'Piezas de los servicios', [
@@ -250,7 +251,7 @@ def card(s, x, y, w, name, kind, rows, accent=False):
 def module_capabilities():
     """Which interfaces each module's root class declares."""
     names = {'customers': 'Clientes', 'import': 'Importar', 'inventory': 'Inventario', 'promotions': 'Promociones',
-             'reports': 'Reportes', 'sales': 'Ventas', 'users': 'Usuarios'}
+             'reports': 'Reportes', 'sales': 'Ventas', 'services': 'Servicios', 'users': 'Usuarios'}
     found = {}
     for header in sorted((ROOT / 'src/modules').glob('*/*.h')):
         text = header.read_text(encoding='utf-8', errors='replace')
@@ -340,6 +341,7 @@ GROUPS = [
                                      ['sesion_conteos', 'caja_movimientos', 'ventas'],
                                      ['ventas_items', 'ventas_pagos', 'devoluciones'],
                                      ['devoluciones_items', 'notas_credito']]),
+    ('Servicios', [['servicios', 'servicio_campos', 'ventas_servicios']]),
     ('Sistema', [['configuracion', 'schema_migrations']]),
 ]
 
@@ -466,7 +468,7 @@ def screen():
     s.text(left + 20, top + 62, 'AguaraPOS', 16, True, WHITE)
     s.text(left + 20, top + 80, 'Punto de venta', 11, False, BORDER)
     s.text(left + 20, top + 116, 'MÓDULOS', 11, True, BORDER)
-    for i, name in enumerate(('Inventario', 'Clientes', 'Ventas', 'Reportes', 'Usuarios', 'Promociones')):
+    for i, name in enumerate(('Inventario', 'Clientes', 'Ventas', 'Reportes', 'Usuarios', 'Promociones', 'Servicios')):
         y = top + 130 + i * 34
         if name == 'Ventas':
             s.rect(left, y, side, 32, '#3E4C59', '#3E4C59', r=0)

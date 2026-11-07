@@ -11,6 +11,26 @@ QString format(Money amount)
     return paraguay.toString(amount);
 }
 
+QString formatMilli(MilliMoney amount)
+{
+    const bool negative = amount < 0;
+    const MilliMoney whole = (negative ? -amount : amount) / 1000;
+    const int fraction = int((negative ? -amount : amount) % 1000);
+    QString text = format(whole);
+    if (fraction != 0) {
+        QString digits = QStringLiteral("%1").arg(fraction, 3, 10, QLatin1Char('0'));
+        while (digits.endsWith(QLatin1Char('0')))
+            digits.chop(1);
+        text += QLatin1Char(',') + digits;
+    }
+    return negative ? QLatin1Char('-') + text : text;
+}
+
+Money roundMilli(MilliMoney amount)
+{
+    return amount >= 0 ? (amount + 500) / 1000 : -((-amount + 500) / 1000);
+}
+
 QString formatWithSymbol(Money amount)
 {
     return QStringLiteral("Gs. ") + format(amount);

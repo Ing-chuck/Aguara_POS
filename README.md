@@ -18,9 +18,10 @@ El sistema se basa en la arquitectura plug-in que permite la creacion de modulos
 | Reportes | `modulo_stats.dll` | reportes para ver, imprimir y exportar |
 | Usuarios | `modulo_usuarios.dll` | usuarios, roles, permisos y auditoria |
 | Promociones | `modulo_ventas_promociones.dll` | descuentos con fecha sobre los articulos elegidos |
+| Servicios | `modulo_ventas_servicios.dll` | recargas, pagos de servicios y giros: datos, cargos y comisiones |
 
 Se cargan en orden alfabetico de archivo, y ese orden da los atajos Ctrl+1, Ctrl+2...: por eso
-Reportes se llama `modulo_stats`, para que Ventas siga en Ctrl+3, y Promociones va ultimo.
+Reportes se llama `modulo_stats`, para que Ventas siga en Ctrl+3, y Promociones y Servicios van ultimos.
 
 # Compilar
 Requisitos: **Qt 5.15.2 con MinGW 8.1.0 32-bit** (ultima combinacion compatible con Windows 7).
@@ -141,7 +142,9 @@ ofrece hacerlo en el momento. **Los datos no se copian de una base a otra.**
 * Los **modulos no usan SQL**: piden servicios al core (`AguaraHost::service<ProductService>()`)
   en `initialize()`. Ver `src/interfaces/aguarahost.h` y `productservice.h`.
 * **Montos** en guaranies enteros (ISO 4217: PYG no tiene decimales), con IVA incluido.
-  Ver `src/interfaces/money.h`.
+  Ver `src/interfaces/money.h`. La unica excepcion son las **comisiones** de los servicios
+  (`MilliMoney`): milesimas de guarani, tambien enteras, porque nadie las paga en el mostrador y un
+  porcentaje deja fracciones. Se suman exactas y se redondean al cobrarlas.
 
 # Usuarios y permisos
 La primera vez que se abre el programa pide crear el administrador; despues, siempre pide usuario
@@ -252,6 +255,50 @@ Un descuento con fechas (`promociones` y `promocion_reglas`, migracion 11). `Pro
 
 **En la caja:** `SalesModule::applyPromotion()` corre al escanear, al cambiar la cantidad y al recuperar una venta en espera, y elige con `best()` la que mas descuenta. No se suman; entre iguales gana la mas vieja. El descuento va en `SaleLine::promotionDiscount`, aparte de `discount`: no usa el limite del rol, y los descuentos manuales se calculan sobre `linePromoted()`. Sin conexion, la linea se recalcula con las ofertas ya leidas. `ventas_items` guarda el id, el nombre y el descuento, asi que la venta no cambia si la promocion cambia despues; `descuento` sigue siendo el total de la linea. La caja no revalida la promocion al cobrar: vale lo que se mostro en pantalla.
 
+# Servicios
+Recargas, pagos de facturas (ANDE, ESSAP...) y giros. La tienda cobra el dinero para otro, o lo
+entrega (un giro recibido): ese dinero es del proveedor y nunca cuenta como vendido. Lo que gana la
+tienda es el **cargo** al cliente, que va en el ticket con su IVA, y la **comision** que paga el
+proveedor despues. `ServiceCatalog` es del core (`src/interfaces/servicecatalog.h`, tablas
+`servicios` y `servicio_campos`, migracion 12); `modulo_ventas_servicios` es la pagina para
+configurarlos, con el permiso `servicios.editar`.
+
+Cada servicio tiene:
+
+* **Tipo** (Recargas, Pagos de servicios, Giros, o el que se escriba): la primera eleccion en la caja.
+* **El dinero**: se cobra al cliente, o se le entrega (`pago_al_cliente`).
+* **Monto** minimo y maximo, y montos rapidos (un boton cada uno en la caja).
+* **Cargo al cliente**: fijo mas porcentaje, redondeado al guarani; IVA 10, 5 o exento; opcionalmente
+  el cajero lo corrige (cargos por tramos).
+* **Comision**: fija mas porcentaje, exacta en milesimas (`AguaraService::commission()`).
+* **Datos que pide**: texto, numero, celular (09xx, 10 cifras; +595 se acepta) o cedula/RUC,
+  obligatorios o no, con largo minimo y maximo, y "Repetir": se escribe dos veces.
+
+Los porcentajes se guardan en milesimas de por ciento (1,5 % = 1500), hasta tres decimales.
+Hay plantillas para empezar: recarga, factura, giro enviado y giro recibido.
+
+**En la caja:** F9 abre el tipo y el servicio, y despues su formulario. La linea es un `SaleLine`
+con `service` (`ServiceCharge`) y sin codigo: no tiene stock, ni descuentos ni promociones, y no
+recibe parte del descuento de la venta. F2 sobre ella vuelve a abrir el formulario. La caja no se
+conecta con el proveedor: la operacion se hace en su terminal y AguaraPOS la registra.
+
+**Los totales:** `net = taxed10 + taxed5 + exempt + services`. `SaleTotals::services` es el dinero
+de terceros (cobrado menos entregado); el IVA es solo del cargo. Con mas entregado que cobrado la
+venta queda negativa: no admite tarjetas, la caja muestra **A ENTREGAR**, se redondea al billete
+como el efectivo (`cashRounding()` es simetrico) y se guarda como un pago en efectivo de 0 con el
+monto entregado como vuelto, asi que el arqueo lo descuenta solo. Si el efectivo esperado no
+alcanza, la caja no lo hace (sin decir cuanto hay: el arqueo es ciego).
+
+**Guardado:** `ventas_servicios` con el nombre, el tipo, el monto, el cargo y su IVA, la comision y
+los datos (JSON), y `ventas.servicios`. Comparte la numeracion de linea con `ventas_items`, para el
+orden del ticket y las devoluciones. Un servicio no se devuelve; anular la venta lo saca de la caja,
+y la reversion con el proveedor se hace aparte. Sin conexion se ofrecen los ultimos servicios leidos.
+
+**Reportes:** Ventas por dia, hora y cajero, la planilla de cierre y el libro de IVA restan
+`ventas.servicios`: cuentan el cargo, no el dinero de terceros. Ventas por medio de pago lo incluye.
+**Servicios por proveedor** da lo cobrado, lo pagado, lo que hay que rendir, los cargos y la
+comision exacta; **Operaciones de servicios** lista cada una con sus datos y busca por telefono o NIS.
+
 # Caja y ventas
 
 Cada computadora es una **caja**: se crea sola la primera vez y se le cambia el nombre en
@@ -269,6 +316,8 @@ frena las ventas hasta que un supervisor la cierre.
 | F3 | Buscar articulo |
 | F4 / F5 | Descuento de la linea / de la venta, en porcentaje o monto |
 | F6 / F7 | Poner en espera / recuperar |
+| F8 | Cliente de la venta |
+| F9 | Servicio: recarga, factura o giro (ver [Servicios](#servicios)) |
 | F12 | Cobrar |
 | Supr | Quitar la linea |
 | Esc | Borrar lo escrito; sin nada escrito, cancelar la venta |

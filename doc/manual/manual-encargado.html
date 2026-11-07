@@ -115,7 +115,29 @@
 <h3>La lista</h3>
 <p>El <b>Estado</b> dice qué hace cada una hoy: Vigente, Programada, Hoy no aplica, Terminada o De baja. <b>Duplicar</b> copia una para repetirla con otras fechas. <b>Dar de baja</b> la detiene al momento. El reporte <b>Ventas por promoción</b> muestra lo vendido y lo descontado con cada una.</p>
 
-<h2>7. Control de la caja</h2>
+<h2 class="page">7. Servicios</h2>
+<p>Recargas, pagos de facturas y giros. El dinero que se cobra o se entrega es del proveedor. Lo que gana la tienda es el <b>cargo</b> que paga el cliente, que va en el ticket con su IVA, y la <b>comisión</b> que paga el proveedor. En <b>Servicios</b> pulse <b>Nuevo servicio</b>. Puede partir de una plantilla: recarga de celular, pago de factura, giro enviado o giro recibido.</p>
+<img src="img/63-service-editor.png" width="440"/>
+<h3>Cada servicio</h3>
+<ul>
+<li><b>Nombre y tipo:</b> el tipo es la primera elección en la caja: Recargas, Pagos de servicios, Giros, u otro que escriba.</li>
+<li><b>El dinero:</b> el cliente paga, o se le entrega, como en un giro que recibe.</li>
+<li><b>Monto:</b> mínimo y máximo, opcionales. Los montos rápidos son un botón cada uno en la caja.</li>
+<li><b>Cargo al cliente:</b> un importe fijo, un porcentaje del monto, o los dos. Elija su IVA. Si el cargo va por tramos, marque <b>El cajero puede cambiarlo</b>: la caja propone uno y el cajero lo corrige.</li>
+<li><b>Comisión:</b> fija, porcentaje, o los dos. El porcentaje admite tres decimales, por ejemplo 1,5 o 0,125.</li>
+<li><b>Datos que pide:</b> cada uno con su tipo: texto, número, celular o cédula/RUC. Puede ser obligatorio, tener un largo mínimo y máximo, y <b>Repetir</b>: el cajero lo escribe dos veces. El primero se ve en la venta y en el ticket.</li>
+</ul>
+<p>El recuadro de abajo calcula un ejemplo con Gs. 100.000 mientras escribe. <b>Duplicar</b> sirve para otra empresa del mismo tipo. Dar de baja un servicio lo saca de la caja; las ventas hechas no cambian.</p>
+<h3>Las comisiones tienen decimales</h3>
+<p>El 1,5 % de Gs. 33.333 es Gs. 499,995. Nadie lo paga en el mostrador, así que el programa lo guarda exacto, con milésimas, y los reportes lo suman sin redondear. Se redondea una vez, al cobrarle al proveedor. Los cargos al cliente sí se redondean al guaraní, porque se cobran en el momento.</p>
+<h3>En los reportes</h3>
+<ul>
+<li><b>Servicios por proveedor:</b> lo cobrado, lo pagado, lo que hay que rendir, los cargos y la comisión de cada servicio. Sirve para controlar el extracto del proveedor.</li>
+<li><b>Operaciones de servicios:</b> cada una con sus datos. Busque por celular, NIS o nombre del servicio.</li>
+<li>Las ventas por día, por hora y por cajero, y el libro de IVA, no cuentan el dinero de terceros: solo los cargos. La planilla de cierre muestra los servicios aparte, y el arqueo incluye todo el efectivo.</li>
+</ul>
+
+<h2>8. Control de la caja</h2>
 <h3>Cierre con diferencia</h3>
 <p>Si el conteo no coincide, el cajero vuelve a contar o llama a un supervisor. Solo el supervisor ve lo esperado, y debe escribir un motivo. La diferencia queda en la planilla y en los reportes.</p>
 <img src="img/42-difference.png" width="200"/>
@@ -133,7 +155,7 @@
 <p>En <b>Caja &gt; Medios de pago</b> se agregan otros medios y se elige si piden código. Dejar de usar uno pide confirmar, y las ventas anteriores no cambian. Solo el efectivo entra en el arqueo.</p>
 <img src="img/52-methods.png" width="230"/>
 
-<h2 class="page">8. Reportes</h2>
+<h2 class="page">9. Reportes</h2>
 <p>Elija un reporte en la lista, ajuste los filtros y pulse <b>Ver</b>. Todos se imprimen y se exportan a PDF o a CSV para Excel.</p>
 <img src="img/54-reports.png" width="420"/>
 <ul>
@@ -145,7 +167,7 @@
 <li>Un PDF o una impresión de miles de filas tarda unos segundos, y el programa espera hasta terminar. Para mirar muchos datos en Excel, CSV es lo más rápido.</li>
 </ul>
 
-<h2 class="page">9. Las dos cajas y el servidor</h2>
+<h2 class="page">10. Las dos cajas y el servidor</h2>
 <p>Los datos están en el servidor PostgreSQL de una de las cajas.</p>
 <ul>
 <li><b>La caja del servidor se enciende primero y se apaga al final.</b> Sin ella, la otra caja no puede entrar.</li>
@@ -157,11 +179,11 @@
 <p>La conexión se cambia en <b>Preferencias &gt; Conexión a los datos</b>, y se aplica al reiniciar. Los datos no se copian de una base a otra.</p>
 <img src="img/49-connection.png" width="220"/>
 
-<h2>10. Copias de seguridad</h2>
+<h2>11. Copias de seguridad</h2>
 <p>La caja del servidor hace una copia diaria con la tarea programada. Esa copia queda en el mismo disco, y si el disco falla se pierde junto con los datos.</p>
 <p class="note"><b>Copie los respaldos cada semana a un pendrive o disco externo</b>, y guárdelo fuera de la caja. Es lo único que protege los datos de un disco roto, un robo o un incendio.</p>
 
-<h2>11. Aplicar un parche</h2>
+<h2>12. Aplicar un parche</h2>
 <ol>
 <li>Fuera del horario de venta, cierre la caja y salga de AguaraPOS en todos los equipos.</li>
 <li>Haga una copia de seguridad.</li>
@@ -170,7 +192,7 @@
 </ol>
 <p>Un parche no toca los datos ni las ventas en cola. Un equipo sin actualizar no entra hasta recibirlo, y sus ventas esperan a salvo.</p>
 
-<h2 class="page">12. Registros de este equipo</h2>
+<h2 class="page">13. Registros de este equipo</h2>
 <p>Cada equipo guarda sus propios registros, siempre, y <b>no salen de ahí</b>. Sirven para averiguar qué pasó. <b>Ayuda &gt; Carpeta de registros</b> los abre.</p>
 <table>
 <tr><th>Archivo</th><th>Qué tiene</th></tr>
@@ -180,7 +202,7 @@
 </table>
 <p>Tras un corte de luz o un cierre forzado, <b>actividad</b> marca <b>programa.cierre_inesperado</b>. Las líneas anteriores muestran qué se estaba haciendo. Quién hizo qué, con sus detalles, está en la pestaña <b>Auditoría</b> de Usuarios.</p>
 
-<h2>13. Telemetría</h2>
+<h2>14. Telemetría</h2>
 <p>Durante la prueba, cada equipo puede enviar a un servidor propio estadísticas de uso, cierres inesperados y reportes de problemas. <b>Está apagada</b> hasta que un administrador la active, equipo por equipo, en <b>Preferencias &gt; Telemetría</b>.</p>
 <img src="img/57-telemetry.png" width="280"/>
 <ul>

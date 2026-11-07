@@ -2,6 +2,7 @@
 #include "tilldialogs.h"
 #include "cashdialogs.h"
 #include "saledialogs.h"
+#include "servicedialogs.h"
 
 #include <formcheck.h>
 #include <livesearch.h>
@@ -42,9 +43,10 @@ QLabel *figure(QGridLayout *grid, int row, const QString &name)
 
 SalesModule::SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                          CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
-                         ReturnService *returns, PromotionService *promotions, QWidget *parent)
+                         ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
+                         QWidget *parent)
     : AguaraWidget(parent), products(products), inventory(inventory), users(users), cash(cash), sales(sales)
-    , print(print), customers(customers), returns(returns), promotions(promotions)
+    , print(print), customers(customers), returns(returns), promotions(promotions), services(services)
 {
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -212,9 +214,10 @@ QWidget *SalesModule::buildSalePage()
     auto cardLayout = new QVBoxLayout(card);
     cardLayout->setContentsMargins(16, 14, 16, 14);
     cardLayout->setSpacing(6);
-    auto heading = new QLabel(tr("TOTAL"));
-    AguaraStyle::setRole(heading, AguaraStyle::Section);
-    cardLayout->addWidget(heading);
+    totalHeading = new QLabel(tr("TOTAL"));
+    totalHeading->setObjectName(QStringLiteral("saleTotalHeading"));
+    AguaraStyle::setRole(totalHeading, AguaraStyle::Section);
+    cardLayout->addWidget(totalHeading);
     totalLabel = new QLabel;
     totalLabel->setObjectName(QStringLiteral("saleTotal"));
     totalLabel->setStyleSheet(QStringLiteral("font-size: 30pt; font-weight: 600;"));
@@ -252,7 +255,8 @@ QWidget *SalesModule::buildSalePage()
     keys->addWidget(recallButton, 2, 1);
     keys->addWidget(addKeyButton(tr("Supr Quitar"), "keyRemove", &SalesModule::removeLine), 3, 0);
     keys->addWidget(addKeyButton(tr("Esc Cancelar"), "keyCancel", &SalesModule::cancelSale), 3, 1);
-    keys->addWidget(addKeyButton(tr("F8 Cliente"), "keyCustomer", &SalesModule::chooseCustomer), 4, 0, 1, 2);
+    keys->addWidget(addKeyButton(tr("F8 Cliente"), "keyCustomer", &SalesModule::chooseCustomer), 4, 0);
+    keys->addWidget(addKeyButton(tr("F9 Servicio"), "keyService", &SalesModule::addService), 4, 1);
     side->addLayout(keys);
     side->addStretch();
     QPushButton *chargeButton = addKeyButton(tr("F12  Cobrar"), "keyCharge", &SalesModule::charge);
@@ -286,6 +290,7 @@ bool SalesModule::eventFilter(QObject *watched, QEvent *event)
     case Qt::Key_F6:     holdSale(); return true;
     case Qt::Key_F7:     recallSale(); return true;
     case Qt::Key_F8:     chooseCustomer(); return true;
+    case Qt::Key_F9:     addService(); return true;
     case Qt::Key_F12:    charge(); return true;
     case Qt::Key_Up:
     case Qt::Key_Down: {
@@ -355,8 +360,10 @@ void SalesModule::renderSale()
 
     // a smaller sale can't keep a larger discount
     Money afterLineDiscounts = 0;
-    for (const SaleLine &line : draft.lines)
-        afterLineDiscounts += AguaraSale::linePromoted(line) - line.discount;
+    for (const SaleLine &line : draft.lines) {
+        if (!line.isService())
+            afterLineDiscounts += AguaraSale::linePromoted(line) - line.discount;
+    }
     draft.totalDiscount = qMin(draft.totalDiscount, afterLineDiscounts);
 
     const int keep = currentLine();
@@ -364,6 +371,19 @@ void SalesModule::renderSale()
     table->setRowCount(draft.lines.size());
     for (int row = 0; row < draft.lines.size(); ++row) {
         const SaleLine &line = draft.lines.at(row);
+        if (line.isService()) {
+            const ServiceCharge &s = line.service;
+            table->setItem(row, ColumnCode, new QTableWidgetItem(s.category));
+            auto description = new QTableWidgetItem(s.fee != 0
+                ? tr("%1 (cargo %2)").arg(line.description, AguaraMoney::format(s.fee)) : line.description);
+            description->setToolTip(AguaraService::dataText(s.data));
+            table->setItem(row, ColumnDescription, description);
+            table->setItem(row, ColumnQuantity, rightItem(s.payout ? tr("entrega") : QString()));
+            table->setItem(row, ColumnPrice, rightItem(AguaraMoney::format(s.signedAmount())));
+            table->setItem(row, ColumnDiscount, rightItem(QString()));
+            table->setItem(row, ColumnAmount, rightItem(AguaraMoney::format(AguaraSale::lineGross(line))));
+            continue;
+        }
         table->setItem(row, ColumnCode, new QTableWidgetItem(line.code));
         table->setItem(row, ColumnDescription, new QTableWidgetItem(line.description));
         table->setItem(row, ColumnQuantity, rightItem(AguaraQuantity::format(line.quantity, line.decimals)
@@ -378,11 +398,15 @@ void SalesModule::renderSale()
     if (table->rowCount() > 0)
         table->selectRow(qBound(0, keep, table->rowCount() - 1));
 
-    totalLabel->setText(AguaraMoney::format(totals.total));
+    totalHeading->setText(totals.total < 0 ? tr("A ENTREGAR") : tr("TOTAL"));
+    totalLabel->setText(AguaraMoney::format(totals.total < 0 ? -totals.total : totals.total));
     subtotalLabel->setText(AguaraMoney::format(totals.gross));
     discountLabel->setText(AguaraMoney::format(totals.discount));
     vatLabel->setText(AguaraMoney::format(totals.vat10 + totals.vat5));
-    countLabel->setText(QString::number(draft.lines.size()));
+    int articles = 0;
+    for (const SaleLine &line : draft.lines)
+        articles += line.isService() ? 0 : 1;
+    countLabel->setText(QString::number(articles));
 }
 
 /// What the cashier must know about the server, always in sight.
@@ -555,6 +579,8 @@ void SalesModule::addScan(const ScanResult &scan, bool explicitQuantity, Quantit
 
 void SalesModule::applyPromotion(SaleLine &line)
 {
+    if (line.isService())
+        return;                         // nothing discounts others' money
     if (sales->online()) {
         const std::optional<QList<Promotion>> known = promotions->offersFor(line.code, QDate::currentDate());
         if (known)
@@ -621,11 +647,75 @@ void SalesModule::searchArticle()
     entry->setFocus();
 }
 
+void SalesModule::addService()
+{
+    if (!mayStartSomething())
+        return;
+    const QList<ServiceInfo> offered = services->services();
+    if (offered.isEmpty()) {
+        complain(tr("No hay servicios cargados: se cargan en el módulo Servicios."));
+        return;
+    }
+    ServicePickDialog pick(offered, this);
+    if (pick.exec() != QDialog::Accepted) {
+        entry->setFocus();
+        return;
+    }
+    ServiceFormDialog form(pick.chosen(), nullptr, this);
+    if (form.exec() == QDialog::Accepted) {
+        SaleLine line;
+        line.service = form.charge();
+        line.description = AguaraService::lineDescription(line.service);
+        line.unit = QStringLiteral("un");
+        line.unitPrice = AguaraSale::lineGross(line);
+        line.vatRate = line.service.feeVatRate;
+        draft.lines << line;
+        table->setRowCount(draft.lines.size());
+        table->setCurrentCell(draft.lines.size() - 1, 0);
+        renderSale();
+        lastChange->hide();
+        const ServiceCharge &s = line.service;
+        say(AguaraStyle::Info, s.payout
+            ? tr("%1: entregar Gs. %2 al cliente.").arg(s.name, AguaraMoney::format(s.amount - s.fee))
+            : tr("%1: Gs. %2 a cobrar. Hágalo ahora en la terminal del proveedor.")
+                  .arg(s.name, AguaraMoney::format(s.amount + s.fee)));
+    }
+    entry->setFocus();
+}
+
+/// F2 on a service: its form again, with what it has.
+void SalesModule::editService(int row)
+{
+    SaleLine &line = draft.lines[row];
+    std::optional<ServiceInfo> found;
+    for (const ServiceInfo &s : services->services(true)) {
+        if (s.id == line.service.serviceId)
+            found = s;
+    }
+    if (!found) {
+        complain(tr("El servicio %1 ya no existe: quítelo y agréguelo de nuevo.").arg(line.service.name));
+        return;
+    }
+    ServiceFormDialog form(*found, &line.service, this);
+    if (form.exec() == QDialog::Accepted) {
+        line.service = form.charge();
+        line.description = AguaraService::lineDescription(line.service);
+        line.unitPrice = AguaraSale::lineGross(line);
+        line.vatRate = line.service.feeVatRate;
+        renderSale();
+    }
+    entry->setFocus();
+}
+
 void SalesModule::changeQuantity()
 {
     const int row = currentLine();
     if (row < 0)
         return;
+    if (draft.lines.at(row).isService()) {
+        editService(row);
+        return;
+    }
     SaleLine &line = draft.lines[row];
     QuantityDialog dialog(line, this);
     if (dialog.exec() == QDialog::Accepted) {
@@ -670,6 +760,10 @@ void SalesModule::discountLine()
     if (row < 0)
         return;
     SaleLine &line = draft.lines[row];
+    if (line.isService()) {
+        complain(tr("Un servicio no lleva descuento."));
+        return;
+    }
     const Money gross = AguaraSale::linePromoted(line);     // a promotion counts against no one's limit
     DiscountDialog dialog(tr("Descuento de línea"), line.description, gross, this);
     if (dialog.exec() == QDialog::Accepted) {
@@ -677,6 +771,8 @@ void SalesModule::discountLine()
         // the line's own limit, and the limit on the sale as a whole
         Money saleGross = 0, others = draft.totalDiscount;
         for (int i = 0; i < draft.lines.size(); ++i) {
+            if (draft.lines.at(i).isService())
+                continue;
             saleGross += AguaraSale::linePromoted(draft.lines.at(i));
             if (i != row)
                 others += draft.lines.at(i).discount;
@@ -700,10 +796,16 @@ void SalesModule::discountSale()
         return;
     Money gross = 0, lineDiscounts = 0;
     for (const SaleLine &line : draft.lines) {
+        if (line.isService())
+            continue;                   // others' money: no discount
         gross += AguaraSale::linePromoted(line);
         lineDiscounts += line.discount;
     }
     const Money base = gross - lineDiscounts;
+    if (base <= 0) {
+        complain(tr("La venta no tiene artículos para descontar."));
+        return;
+    }
     DiscountDialog dialog(tr("Descuento de la venta"), tr("Sobre Gs. %1").arg(AguaraMoney::format(base)), base, this);
     if (dialog.exec() == QDialog::Accepted) {
         // the limit is on all the discounts of the sale together
@@ -783,7 +885,41 @@ void SalesModule::charge()
         complain(tr("La venta no tiene artículos."));
         return;
     }
-    PaymentDialog dialog(AguaraSale::totals(draft).net, sales, users, returns, this);
+    const Money net = AguaraSale::totals(draft).net;
+    if (net < 0) {                      // services paid out: the store hands money over
+        const Money handOut = -AguaraSale::cashDue(net, 0);
+        // The count is blind: it says that the cash isn't enough, never how much there is
+        const std::optional<CashSession> session = cash->currentSession();
+        const std::optional<CashSessionReport> report = session && sales->online()
+            ? cash->sessionReport(session->id) : std::nullopt;
+        if (report && report->expectedCash < handOut) {
+            complain(tr("El efectivo de la caja no alcanza para entregar Gs. %1.").arg(AguaraMoney::format(handOut)));
+            return;
+        }
+        PayoutDialog payout(-net, handOut, this);
+        if (payout.exec() == QDialog::Accepted) {
+            const qint64 id = sales->checkout(draft, {});
+            if (id == 0) {
+                complain(sales->lastError());
+            } else {
+                const std::optional<SaleRecord> record = sales->sale(id);
+                draft = SaleDraft();
+                renderSale();
+                lastChange->setText(tr("Entregar: Gs. %1").arg(AguaraMoney::format(handOut)));
+                lastChange->show();
+                const QString number = record ? AguaraSale::formatNumber(record->registerId, record->number) : QString();
+                if (print->finishSale(id))
+                    say(AguaraStyle::Success, tr("Venta %1 registrada.").arg(number));
+                else
+                    say(AguaraStyle::Warning, tr("Venta %1 registrada, sin ticket: %2 Se reimprime en Caja > Ventas de la sesión.")
+                                                  .arg(number, print->lastError()));
+            }
+        }
+        refreshSession();
+        entry->setFocus();
+        return;
+    }
+    PaymentDialog dialog(net, sales, users, returns, this);
     if (dialog.exec() == QDialog::Accepted) {
         const qint64 id = sales->checkout(draft, dialog.payments());
         if (id == 0) {

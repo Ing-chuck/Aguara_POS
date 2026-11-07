@@ -9,4 +9,5 @@ SUBDIRS += \
     promotions_module \
     reports_module \
     sales_module \
+    services_module \
     users_module

@@ -175,6 +175,19 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
     r.rule();
 
     for (const SaleItem &item : t.items) {
+        if (item.isService()) {
+            const ServiceCharge &s = item.service;
+            r.add(s.name);
+            for (const ServiceDatum &datum : s.data) {
+                if (!datum.value.isEmpty())
+                    r.add(QStringLiteral("  %1: %2").arg(datum.name, datum.value));
+            }
+            r.add(s.payout ? tr("  Entregado al cliente") : tr("  Monto"), money(s.signedAmount()));
+            if (s.fee != 0)
+                r.add(tr("  Cargo  IVA %1").arg(s.feeVatRate == 0 ? tr("exento") : QStringLiteral("%1%").arg(s.feeVatRate)),
+                      money(s.fee));
+            continue;
+        }
         r.add(item.description);
         const QString quantity = AguaraQuantity::format(item.quantity, item.decimals);
         r.add(tr("  %1 %2 x %3  IVA %4")
@@ -196,7 +209,10 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
         r.add(tr("Exacto"), money(t.net));
         r.add(tr("Redondeo en efectivo"), money(t.rounding));
     }
-    r.add(tr("TOTAL Gs."), money(t.total), ReceiptLine::Total);
+    if (t.total < 0)
+        r.add(tr("A ENTREGAR Gs."), money(-t.total), ReceiptLine::Total);
+    else
+        r.add(tr("TOTAL Gs."), money(t.total), ReceiptLine::Total);
     r.rule();
 
     if (t.vat10 != 0 || t.taxed10 != 0)
@@ -205,10 +221,16 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
         r.add(tr("Gravado 5% (IVA %1)").arg(money(t.vat5)), money(t.taxed5));
     if (t.exempt != 0)
         r.add(tr("Exento"), money(t.exempt));
+    if (t.services != 0)
+        r.add(tr("Servicios de terceros, sin IVA"), money(t.services));
     r.rule();
 
     for (const SalePayment &p : sale.payments) {
         const QString name = AguaraSale::methodName(p.method);
+        if (p.amount == 0 && p.change != 0) {           // services paid out
+            r.add(tr("Entregado en efectivo"), money(p.change), ReceiptLine::Strong);
+            continue;
+        }
         r.add(p.reference.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, p.reference), money(p.amount));
         if (p.change != 0)
             r.add(tr("Vuelto"), money(p.change), ReceiptLine::Strong);

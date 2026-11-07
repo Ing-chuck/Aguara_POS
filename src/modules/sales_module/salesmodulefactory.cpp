@@ -29,7 +29,8 @@ bool SalesModuleFactory::initialize(AguaraHost *host)
     customers = host->service<CustomerService>();
     returns = host->service<ReturnService>();
     promotions = host->service<PromotionService>();
-    return products && inventory && users && cash && sales && print && customers && returns && promotions;
+    services = host->service<ServiceCatalog>();
+    return products && inventory && users && cash && sales && print && customers && returns && promotions && services;
 }
 
 QList<PermissionInfo> SalesModuleFactory::permissions() const
@@ -65,5 +66,6 @@ bool SalesModuleFactory::keepPageOpen() const
 
 QWidget *SalesModuleFactory::createWidget(QWidget *parent)
 {
-    return new SalesModule(products, inventory, users, cash, sales, print, customers, returns, promotions, parent);
+    return new SalesModule(products, inventory, users, cash, sales, print, customers, returns, promotions, services,
+                           parent);
 }

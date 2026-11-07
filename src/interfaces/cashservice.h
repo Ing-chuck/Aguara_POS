@@ -3,6 +3,7 @@
 
 #include "apiversion.h"
 #include "money.h"
+#include "servicecatalog.h"
 
 #include <QDateTime>
 #include <QList>
@@ -111,7 +112,7 @@ struct SessionReturn {
 struct CashSessionReport {
     CashSession session;
     int   salesCount = 0;
-    Money salesTotal = 0;
+    Money salesTotal = 0;           ///< without the services' money: their fees, yes
     Money discounts = 0;
     Money rounding = 0;
     int   voidedCount = 0;
@@ -124,6 +125,9 @@ struct CashSessionReport {
     QList<PaymentTotal> payments;
     QList<PaymentVoucher> vouchers;
     QList<SessionReturn> returns;
+    /// Services of the session's sales, by name. Their money is not in
+    /// salesTotal: it is someone else's, and it is in the payments.
+    QList<ServiceTotal> services;
     Money cashRefunds = 0;
     QList<CashMovement> movements;
     Money cashIn = 0;

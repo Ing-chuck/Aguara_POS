@@ -21,6 +21,7 @@ SOURCES += aguarastyle.cpp \
            formcheck.cpp \
            livesearch.cpp \
            returnservice.cpp \
+           servicecatalog.cpp \
            reportservice.cpp
 HEADERS += aguara_global.h \
            aguarastyle.h \
@@ -32,6 +33,7 @@ HEADERS += aguara_global.h \
            livesearch.h \
            customerservice.h \
            returnservice.h \
+           servicecatalog.h \
            reportservice.h \
            printservice.h \
            inventoryservice.h \

@@ -39,6 +39,7 @@ SOURCES      +=     \
     sqlcashservice.cpp \
     sqlproductservice.cpp \
     sqlpromotionservice.cpp \
+    sqlservicecatalog.cpp \
     sqlsalesservice.cpp \
     sqlinventoryservice.cpp \
     sqluserservice.cpp \
@@ -77,6 +78,7 @@ HEADERS      +=     \
     sqlcashservice.h \
     sqlproductservice.h \
     sqlpromotionservice.h \
+    sqlservicecatalog.h \
     sqlsalesservice.h \
     sqlinventoryservice.h \
     sqluserservice.h \

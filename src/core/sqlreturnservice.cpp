@@ -65,8 +65,11 @@ std::optional<ReturnableSale> SqlReturnService::returnable(qint64 saleId) const
     result.sale = *sale;
     int line = 0;
     for (const SaleItem &item : sale->totals.items) {
+        ++line;                         // a service has its number too
+        if (item.isService())
+            continue;
         ReturnableItem r;
-        r.line = ++line;
+        r.line = line;
         r.code = item.code;
         r.description = item.description;
         r.unit = item.unit;

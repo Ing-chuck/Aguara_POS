@@ -17,6 +17,7 @@
 #include "reportservice.h"
 #include "returnservice.h"
 #include "salesservice.h"
+#include "servicecatalog.h"
 #include "userservice.h"
 
 #include <QIcon>
