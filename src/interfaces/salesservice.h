@@ -6,6 +6,7 @@
 #include "money.h"
 #include "quantity.h"
 
+#include <QDate>
 #include <QDateTime>
 #include <QList>
 #include <QString>
@@ -96,6 +97,24 @@ struct SaleDraft {
     qint64  customerId = 0;         ///< 0: the final consumer
     QString customerName;
     QString customerDocument;
+    /// The customer asked for a factura, not a ticket: see InvoiceService.
+    /// Then the customer is the one on the factura: a valid RUC or CI with a
+    /// name, or neither ("Sin Nombre").
+    bool    invoice = false;
+};
+
+/// The factura a sale got, as it was printed. Empty (number 0) for a ticket.
+struct InvoiceNumber {
+    qint64  timbradoId = 0;
+    QString timbrado;               ///< its 8 digits
+    QDate   validFrom;
+    QDate   validTo;
+    QString establishment;          ///< "001"
+    QString point;                  ///< "001"
+    qint64  number = 0;
+    QString address;                ///< of the establishment, if not the main one
+
+    bool issued() const { return number > 0; }
 };
 
 /// A line as charged: `discount` includes its share of the sale's discount.
@@ -170,6 +189,7 @@ struct SaleRecord {
     qint64     customerId = 0;      ///< 0: the final consumer
     QString    customerName;        ///< as it was on the day of the sale
     QString    customerDocument;
+    InvoiceNumber invoice;          ///< a factura: its number; a ticket: empty
 };
 
 /// A sale charged on this computer that the database doesn't have yet.
@@ -256,6 +276,13 @@ public:
     /// change. Everything is saved in one transaction:
     /// the sale, its lines, the payments, the stock movements and the number.
     /// Returns the sale's id, or 0 if it wasn't charged.
+    ///
+    /// With `draft.invoice` it's a factura: it takes the next number of the
+    /// register's timbrado (InvoiceService::currentTimbrado()), and is refused
+    /// if there's none or the customer isn't right for one (see
+    /// AguaraInvoice::checkCustomer()). A factura charged without a connection
+    /// gets its number here, from what this register knows: it is the only one
+    /// that numbers its point of sale.
     ///
     /// The sale goes first to a queue on this computer's disk. Without a
     /// connection it waits there and the id is negative: sale() and

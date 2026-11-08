@@ -14,7 +14,7 @@
 <tr><td><b>F7</b></td><td>Recuperar una venta en espera</td></tr>
 <tr><td><b>F8</b></td><td>Elegir el cliente</td></tr>
 <tr><td><b>F9</b></td><td>Recarga, pago de factura o giro</td></tr>
-<tr><td><b>F12</b></td><td>Cobrar</td></tr>
+<tr><td><b>F12</b></td><td>Cobrar. Si la caja hace facturas, primero pregunta: ticket o factura</td></tr>
 <tr><td><b>Flechas</b></td><td>Moverse entre las líneas, o por la lista de sugerencias</td></tr>
 <tr><td><b>Supr</b></td><td>Quitar la línea marcada, después de confirmar</td></tr>
 <tr><td><b>Esc</b></td><td>Borrar lo escrito o cancelar la venta</td></tr>
@@ -76,7 +76,21 @@
 <p>Si el supervisor no autoriza, la alerta vuelve y usted decide de nuevo.</p>
 
 <h2>3. Cobrar</h2>
-<p>Pulse <b>F12</b>. El monto grande es lo que hay que cobrar.</p>
+<h3>¿Ticket o factura?</h3>
+<p>Si la caja hace facturas, al pulsar <b>F12</b> el programa pregunta primero. Pregunte al cliente si necesita factura.</p>
+<ul>
+<li><b>Enter</b> o <b>T</b>: ticket, como siempre.</li>
+<li><b>F</b>: factura. Escriba el <b>RUC</b> con el guión y el dígito (80009735-1), o la <b>cédula</b>, y pulse Enter. Si el cliente ya está cargado, el nombre aparece solo; si no, escríbalo. Enter otra vez sigue al cobro.</li>
+<li><b>Sin nombre</b>: para quien pide factura pero no quiere dar sus datos. Sale a nombre de «Sin Nombre».</li>
+<li><b>Esc</b> vuelve a la venta sin cobrar.</li>
+</ul>
+<img src="img/64-ticket-o-factura.png" width="200"/>
+<img src="img/65-factura-cliente.png" width="200"/>
+<p>Salen dos papeles: el <b>original</b>, para el cliente, y el <b>duplicado</b>, que queda en la caja para el archivo. Si aparece un aviso amarillo de que el timbrado vence o le quedan pocos números, avise al encargado.</p>
+<p class="note"><b>La factura no se puede corregir.</b> Revise el RUC y el nombre antes de cobrar. Si salió mal, se anula la venta (con un supervisor) y se hace de nuevo: la factura anulada queda con su número.</p>
+
+<h3>El monto</h3>
+<p>Después aparece el cobro. El monto grande es lo que hay que cobrar.</p>
 <img src="img/45-payment-start.png" width="175"/>
 
 <h3>En efectivo</h3>
@@ -150,7 +164,9 @@
 <p>Si aparece <b>Ayuda &gt; Reportar un problema</b>, cuente ahí qué estaba haciendo y qué pasó. No escriba datos de clientes ni contraseñas.</p>
 <table>
 <tr><th>Qué pasa</th><th>Qué hacer</th></tr>
-<tr><td>«Venta cobrada, sin ticket»</td><td>La venta está guardada. Revise papel y encendido, y reimprima en <b>Caja &gt; Ventas de la sesión</b>. Sale como original, sin marca de copia.</td></tr>
+<tr><td>«Venta cobrada, sin imprimir»</td><td>La venta está guardada. Revise papel y encendido, y reimprima en <b>Caja &gt; Ventas de la sesión</b>. Sale como original, sin marca de copia.</td></tr>
+<tr><td>«Factura cobrada, sin imprimir»</td><td>La factura está guardada con su número. Reimprímala en <b>Caja &gt; Ventas de la sesión</b> y entréguela al cliente. Si ya había salido, la copia dice «No válido para crédito fiscal».</td></tr>
+<tr><td>«Esta caja no tiene un timbrado vigente»</td><td>El timbrado venció o se terminaron sus números. Haga un ticket y avise al encargado.</td></tr>
 <tr><td>«Hay una caja sin cerrar»</td><td>Quedó abierta de otro día. Un supervisor debe cerrarla antes de vender.</td></tr>
 <tr><td>Un artículo sin stock</td><td>Se vende igual, con aviso. Avise al encargado.</td></tr>
 <tr><td>«Eso parece un código de barras»</td><td>El lector escribió en el campo de efectivo. Escriba el monto a mano. Si le pasa al teclear muy rápido, escríbalo de nuevo.</td></tr>

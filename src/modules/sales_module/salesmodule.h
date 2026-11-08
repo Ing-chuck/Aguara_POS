@@ -22,7 +22,7 @@ public:
     SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                 CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
                 ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
-                QWidget *parent = nullptr);
+                InvoiceService *invoices, QWidget *parent = nullptr);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -38,6 +38,11 @@ private:
     void renderSale();
     void refreshConnection();
     bool mayStartSomething();
+    /// Ticket or factura: asks only if this register has a timbrado today.
+    /// false: the cashier went back to the sale.
+    bool chooseDocument();
+    /// "Venta 001-000012" or "Factura 001-001-0000123".
+    static QString chargedName(const std::optional<SaleRecord> &record);
     void say(const char *role, const QString &text);
     void complain(const QString &text);
     int currentLine() const;
@@ -88,6 +93,7 @@ private:
     ReturnService *returns;
     PromotionService *promotions;
     ServiceCatalog *services;
+    InvoiceService *invoices;
 
     SaleDraft draft;
     QHash<QString, QList<Promotion>> offers;    // by article: what an outage still knows

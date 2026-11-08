@@ -199,7 +199,7 @@ void PrinterSettingsDialog::accept()
         refuse(phone, tr("El teléfono lleva solo números, por ejemplo 021 555 123."));
         return;
     }
-    StoreInfo store;
+    StoreInfo store = print->storeInfo();      // what the factura adds stays as it is
     store.name = storeName->text();
     store.ruc = ruc->text();
     store.address = address->text();

@@ -19,6 +19,10 @@ struct OutboxEntry {
     qint64    registerId = 0;
     qint64    sessionId = 0;
     qint64    number = 0;           ///< 0: the database gives it when it's pushed
+    /// A factura: the timbrado and number it was printed with. 0 while the
+    /// database can still give it, as `number`.
+    qint64    timbradoId = 0;
+    qint64    invoiceNumber = 0;
     int       printCount = 0;
     SaleDraft draft;
     QList<SalePayment> payments;    ///< as received: checkout() works them out again
@@ -54,6 +58,7 @@ public:
     /// Saved to disk when it returns. Returns the id, or 0.
     qint64 add(const OutboxEntry &entry);
     bool setNumber(qint64 id, qint64 number);
+    bool setInvoice(qint64 id, qint64 timbradoId, qint64 number);
     bool addPrint(qint64 id);
     bool setError(qint64 id, const QString &error);
     bool remove(qint64 id);
@@ -64,6 +69,8 @@ public:
     int count() const;
     /// The highest number taken in this register, 0 if none.
     qint64 lastNumber(qint64 registerId) const;
+    /// The highest factura number taken with this timbrado, 0 if none.
+    qint64 lastInvoice(qint64 timbradoId) const;
 
     QString lastError() const { return m_lastError; }
 

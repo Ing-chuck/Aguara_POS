@@ -53,15 +53,22 @@ struct Receipt {
     }
 };
 
-/// Shown on the tickets, and shared by every register. There is no timbrado:
-/// the ticket is internal, and a timbrado belongs to the fiscal documents of
-/// phase 8 with their own numbering.
+/// Shown on the tickets and the facturas, and shared by every register. A
+/// ticket is internal; a factura also needs a timbrado (InvoiceService).
 struct StoreInfo {
-    QString name;
+    QString name;                   ///< the store's name, as people know it
     QString ruc;
-    QString address;
+    QString address;                ///< the main address, as declared in the RUC
     QString phone;
     QString footer;
+    // What a factura adds (Decree 6539/05, article 19)
+    QString legalName;              ///< "razón social", or the owner's name and surname
+    QString activity;               ///< the economic activity declared in the RUC
+    /// The tax office's authorisation as autoimpresor, as it goes on the
+    /// paper: "Autorizado como autoimpresor por la DNIT, solicitud N° ...".
+    QString authorization;
+    /// Each factura also prints its copy for the store's tax archive.
+    bool    invoiceCopy = true;
 };
 
 enum class PrinterKind {
@@ -103,6 +110,9 @@ public:
     /// The sale's ticket. The first one that gets printed is the original;
     /// from then on it says COPIA, and that needs ventas.reimprimir: check it
     /// first. Recorded in the audit log. A voided sale isn't printed.
+    /// A sale with a factura prints the factura: the first time the original
+    /// for the customer and, if StoreInfo::invoiceCopy, the copy for the tax
+    /// archive; later ones say "No válido para crédito fiscal".
     virtual bool printSale(qint64 saleId) = 0;
     /// The same ticket as a PDF file.
     virtual bool saveSalePdf(qint64 saleId, const QString &fileName) = 0;

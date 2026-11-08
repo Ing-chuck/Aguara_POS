@@ -22,6 +22,7 @@ SUBDIRS += \
     tst_expiry \
     tst_promotions \
     tst_services \
+    tst_invoices \
     tst_sales \
     tst_print \
     tst_customers \

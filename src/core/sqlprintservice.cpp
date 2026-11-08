@@ -26,6 +26,10 @@ const char *const kStoreRuc     = "comercio.ruc";
 const char *const kStoreAddress = "comercio.direccion";
 const char *const kStorePhone   = "comercio.telefono";
 const char *const kStoreFooter  = "comercio.pie";
+const char *const kStoreLegal   = "comercio.razon_social";
+const char *const kStoreActivity = "comercio.actividad";
+const char *const kStoreAuthorization = "comercio.autoimpresor";
+const char *const kStoreInvoiceCopy = "comercio.factura_duplicado";
 
 QString kindName(PrinterKind kind)
 {
@@ -88,6 +92,14 @@ StoreInfo SqlPrintService::storeInfo() const
             store.phone = value;
         else if (key == QLatin1String(kStoreFooter))
             store.footer = value;
+        else if (key == QLatin1String(kStoreLegal))
+            store.legalName = value;
+        else if (key == QLatin1String(kStoreActivity))
+            store.activity = value;
+        else if (key == QLatin1String(kStoreAuthorization))
+            store.authorization = value;
+        else if (key == QLatin1String(kStoreInvoiceCopy))
+            store.invoiceCopy = value != QLatin1String("0");
     }
     m_knownStore = store;
     return store;
@@ -98,12 +110,14 @@ bool SqlPrintService::saveStoreInfo(const StoreInfo &store)
     // One statement: all of it or none of it, on both databases
     QSqlQuery q(db());
     q.prepare(QStringLiteral(
-        "INSERT INTO configuracion (clave, valor) VALUES (?, ?), (?, ?), (?, ?), (?, ?), (?, ?)"
-        " ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor"));
+        "INSERT INTO configuracion (clave, valor) VALUES (?, ?), (?, ?), (?, ?), (?, ?), (?, ?), (?, ?), (?, ?), (?, ?),"
+        " (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor"));
     const QList<std::pair<const char *, QString>> values = {
         { kStoreName, store.name.trimmed() }, { kStoreRuc, store.ruc.trimmed() },
         { kStoreAddress, store.address.trimmed() }, { kStorePhone, store.phone.trimmed() },
-        { kStoreFooter, store.footer.trimmed() },
+        { kStoreFooter, store.footer.trimmed() }, { kStoreLegal, store.legalName.trimmed() },
+        { kStoreActivity, store.activity.trimmed() }, { kStoreAuthorization, store.authorization.trimmed() },
+        { kStoreInvoiceCopy, store.invoiceCopy ? QStringLiteral("1") : QStringLiteral("0") },
     };
     for (const auto &value : values) {
         q.addBindValue(QString::fromLatin1(value.first));
@@ -113,6 +127,7 @@ bool SqlPrintService::saveStoreInfo(const StoreInfo &store)
         return false;
     if (m_users)
         m_users->audit(QStringLiteral("comercio.modificar"), QStringLiteral("configuracion"), QStringLiteral("comercio"));
+    storeInfo();
     return true;
 }
 
@@ -151,6 +166,8 @@ QStringList SqlPrintService::printers() const
 
 Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
 {
+    if (sale.invoice.issued())
+        return invoiceReceipt(sale, sale.printCount > 0 ? InvoiceCopy::Reprint : InvoiceCopy::Original);
     const StoreInfo store = storeInfo();
     const SaleTotals &t = sale.totals;
     const QString copy = tr("*** COPIA ***");
@@ -244,6 +261,144 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
     r.center(tr("Comprobante interno. No válido como factura."));
     if (sale.printCount > 0)
         r.center(copy, ReceiptLine::Strong);
+    return r;
+}
+
+Receipt SqlPrintService::invoiceReceipt(const SaleRecord &sale, InvoiceCopy copy)
+{
+    const StoreInfo store = storeInfo();
+    const SaleTotals &t = sale.totals;
+    const InvoiceNumber &invoice = sale.invoice;
+    const auto money = [](Money amount) { return AguaraMoney::format(amount); };
+    const auto date = [](const QDate &day) { return day.toString(QStringLiteral("dd/MM/yyyy")); };
+    const auto rate = [this](int vatRate) { return vatRate == 0 ? tr("Exenta") : QStringLiteral("%1%").arg(vatRate); };
+    const QString reprint = tr("COPIA - No válido para crédito fiscal");
+
+    // What the paper carries (article 19)
+    Receipt r;
+    if (!store.name.isEmpty())
+        r.center(store.name, ReceiptLine::Title);
+    if (!store.legalName.isEmpty() && store.legalName.compare(store.name, Qt::CaseInsensitive) != 0)
+        r.center(store.legalName, ReceiptLine::Strong);
+    if (!store.ruc.isEmpty())
+        r.center(tr("RUC: %1").arg(store.ruc));
+    if (!store.activity.isEmpty())
+        r.center(store.activity);
+    if (!store.address.isEmpty())
+        r.center(invoice.address.isEmpty() ? store.address : tr("Casa matriz: %1").arg(store.address));
+    if (!invoice.address.isEmpty())
+        r.center(tr("Sucursal: %1").arg(invoice.address));
+    if (!store.phone.isEmpty())
+        r.center(tr("Tel. %1").arg(store.phone));
+    r.rule();
+    r.center(tr("TIMBRADO N° %1").arg(invoice.timbrado), ReceiptLine::Strong);
+    r.center(tr("Inicio de vigencia: %1").arg(date(invoice.validFrom)));
+    r.center(tr("Fin de vigencia: %1").arg(date(invoice.validTo)));
+    r.center(tr("FACTURA"), ReceiptLine::Title);
+    r.center(tr("N° %1").arg(AguaraInvoice::formatNumber(invoice)), ReceiptLine::Strong);
+    if (!store.authorization.isEmpty())
+        r.center(store.authorization);
+    if (copy == InvoiceCopy::Reprint)
+        r.center(reprint, ReceiptLine::Strong);
+    if (sale.state == QLatin1String(SaleState::Voided))
+        r.center(tr("*** ANULADA ***"), ReceiptLine::Strong);
+    r.rule();
+
+    // What is filled in at the sale (article 20)
+    r.add(tr("Fecha: %1").arg(sale.when.toString(QStringLiteral("dd/MM/yyyy HH:mm"))), tr("Condición: Contado"));
+    const QString document = sale.customerDocument.trimmed();
+    if (document.isEmpty()) {
+        r.add(tr("RUC: X   C.I.: X"));
+        r.add(tr("Nombre: %1").arg(AguaraInvoice::anonymousName()));
+    } else {
+        r.add(QStringLiteral("%1: %2").arg(AguaraInvoice::documentLabel(document), document));
+        r.add(tr("Nombre: %1").arg(sale.customerName));
+    }
+    r.rule();
+    r.add(tr("Cant. x Precio unit. (IVA incl.)  IVA"), tr("Importe"));
+    for (const SaleItem &item : t.items) {
+        if (item.isService()) {
+            if (item.service.fee == 0)
+                continue;                   // the store sold nothing: the money is someone else's
+            r.add(tr("Cargo por servicio: %1").arg(item.service.name));
+            r.add(QStringLiteral("  1 x %1  %2").arg(money(item.service.fee), rate(item.service.feeVatRate)),
+                  money(item.service.fee));
+            continue;
+        }
+        r.add(item.description);
+        r.add(QStringLiteral("  %1 %2 x %3  %4").arg(AguaraQuantity::format(item.quantity, item.decimals), item.unit,
+                                                    money(item.unitPrice), rate(item.vatRate)),
+              money(item.gross));
+        if (item.promotionDiscount != 0)
+            r.add(tr("  Promo: %1").arg(item.promotionName), money(-item.promotionDiscount));
+        if (item.discount != item.promotionDiscount)
+            r.add(tr("  Descuento"), money(item.promotionDiscount - item.discount));
+    }
+    r.rule();
+    r.add(tr("Subtotal exentas"), money(t.exempt));
+    r.add(tr("Subtotal gravadas 5%"), money(t.taxed5));
+    r.add(tr("Subtotal gravadas 10%"), money(t.taxed10));
+    const Money invoiced = t.taxed10 + t.taxed5 + t.exempt;
+    r.add(tr("TOTAL Gs."), money(invoiced), ReceiptLine::Total);
+    r.rule();
+    r.add(tr("Liquidación del IVA"), QString(), ReceiptLine::Strong);
+    r.add(tr("  IVA 5%"), money(t.vat5));
+    r.add(tr("  IVA 10%"), money(t.vat10));
+    r.add(tr("  Total IVA"), money(t.vat5 + t.vat10));
+    r.rule();
+
+    // Not part of the factura: others' money, and how it was paid
+    if (t.services != 0) {
+        r.add(tr("Cobros por cuenta de terceros (no forman parte de esta factura)"));
+        for (const SaleItem &item : t.items) {
+            if (!item.isService())
+                continue;
+            const ServiceCharge &s = item.service;
+            r.add(QStringLiteral("  %1").arg(s.name));
+            for (const ServiceDatum &datum : s.data) {
+                if (!datum.value.isEmpty())
+                    r.add(QStringLiteral("    %1: %2").arg(datum.name, datum.value));
+            }
+            r.add(s.payout ? tr("    Entregado al cliente") : tr("    Monto"), money(s.signedAmount()));
+        }
+        r.rule();
+    }
+    if (t.rounding != 0)
+        r.add(tr("Redondeo en efectivo"), money(t.rounding));
+    if (t.services != 0 || t.rounding != 0) {
+        if (t.total < 0)
+            r.add(tr("A ENTREGAR Gs."), money(-t.total), ReceiptLine::Strong);
+        else
+            r.add(tr("TOTAL A PAGAR Gs."), money(t.total), ReceiptLine::Strong);
+    }
+    for (const SalePayment &p : sale.payments) {
+        const QString name = AguaraSale::methodName(p.method);
+        if (p.amount == 0 && p.change != 0) {
+            r.add(tr("Entregado en efectivo"), money(p.change));
+            continue;
+        }
+        r.add(p.reference.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, p.reference), money(p.amount));
+        if (p.change != 0)
+            r.add(tr("Vuelto"), money(p.change));
+    }
+    r.add(tr("Venta %1").arg(AguaraSale::formatNumber(sale.registerId, sale.number)), tr("Cajero: %1").arg(sale.user));
+    r.rule();
+
+    switch (copy) {
+    case InvoiceCopy::Original:
+        r.center(tr("ORIGINAL: CLIENTE"), ReceiptLine::Strong);
+        break;
+    case InvoiceCopy::Archive:
+        r.center(tr("DUPLICADO: ARCHIVO TRIBUTARIO"), ReceiptLine::Strong);
+        break;
+    case InvoiceCopy::Reprint:
+        r.center(reprint, ReceiptLine::Strong);
+        break;
+    }
+    if (copy != InvoiceCopy::Archive && !store.footer.isEmpty()) {
+        for (const QString &line : store.footer.split(QLatin1Char('\n')))
+            r.center(line);
+    }
     return r;
 }
 
@@ -367,18 +522,25 @@ void SqlPrintService::markPrinted(const SaleRecord &sale)
 {
     m_sales->recordPrint(sale.id);
     if (sale.printCount > 0 && m_users)
-        m_users->audit(QStringLiteral("venta.reimprimir"), QStringLiteral("venta"),
-                       AguaraSale::formatNumber(sale.registerId, sale.number));
+        m_users->audit(sale.invoice.issued() ? QStringLiteral("factura.reimprimir") : QStringLiteral("venta.reimprimir"),
+                       QStringLiteral("venta"), sale.invoice.issued()
+                           ? AguaraInvoice::formatNumber(sale.invoice)
+                           : AguaraSale::formatNumber(sale.registerId, sale.number));
 }
 
 bool SqlPrintService::finishSale(qint64 saleId)
 {
     const PrinterSettings settings = printerSettings();
-    if (settings.kind == PrinterKind::None)
-        return true;
     const std::optional<SaleRecord> sale = m_sales->sale(saleId);
     if (!sale) {
         m_lastError = m_sales->lastError();
+        return false;
+    }
+    if (settings.kind == PrinterKind::None) {
+        if (!sale->invoice.issued())
+            return true;
+        m_lastError = tr("Este equipo no tiene impresora: la factura %1 no salió. Configure la impresora en Preferencias.")
+                          .arg(AguaraInvoice::formatNumber(sale->invoice));
         return false;
     }
 
@@ -386,6 +548,18 @@ bool SqlPrintService::finishSale(qint64 saleId)
     for (const SalePayment &p : sale->payments)
         cash = cash || p.method == QLatin1String(PaymentMethod::Cash);
     const bool drawer = cash && settings.openDrawerOnCash && settings.kind == PrinterKind::Thermal;
+
+    // A factura is the customer's: it always prints, with the archive's copy
+    if (sale->invoice.issued()) {
+        if (!send(settings, invoiceReceipt(*sale, InvoiceCopy::Original), drawer))
+            return false;
+        markPrinted(*sale);
+        if (storeInfo().invoiceCopy && !send(settings, invoiceReceipt(*sale, InvoiceCopy::Archive), false)) {
+            m_lastError = tr("Salió la factura del cliente, no su duplicado: %1").arg(m_lastError);
+            return false;
+        }
+        return true;
+    }
 
     if (settings.printEverySale) {
         if (!send(settings, saleReceipt(*sale), drawer))

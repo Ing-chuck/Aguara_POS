@@ -17,6 +17,8 @@ SOURCES      +=     \
     databasesettingsdialog.cpp \
     escpos.cpp \
     printersettingsdialog.cpp \
+    invoicesettingsdialog.cpp \
+    sqlinvoiceservice.cpp \
     saleoutbox.cpp \
     sqlcustomerservice.cpp \
     sqlprintservice.cpp \
@@ -55,6 +57,8 @@ HEADERS      +=     \
     databasesettingsdialog.h \
     escpos.h \
     printersettingsdialog.h \
+    invoicesettingsdialog.h \
+    sqlinvoiceservice.h \
     saleoutbox.h \
     sqlcustomerservice.h \
     sqlprintservice.h \

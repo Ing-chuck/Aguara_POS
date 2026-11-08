@@ -35,6 +35,7 @@ private:
     ReturnService *returns = nullptr;
     PromotionService *promotions = nullptr;
     ServiceCatalog *services = nullptr;
+    InvoiceService *invoices = nullptr;
 };
 
 #endif // SALESMODULEFACTORY_H

@@ -30,6 +30,7 @@ bool SalesModuleFactory::initialize(AguaraHost *host)
     returns = host->service<ReturnService>();
     promotions = host->service<PromotionService>();
     services = host->service<ServiceCatalog>();
+    invoices = host->service<InvoiceService>();     // without it, tickets only
     return products && inventory && users && cash && sales && print && customers && returns && promotions && services;
 }
 
@@ -43,7 +44,7 @@ QList<PermissionInfo> SalesModuleFactory::permissions() const
         { QStringLiteral("ventas.anular"), QStringLiteral("Anular ventas"), sale },
         { QStringLiteral("ventas.descuento_libre"), QStringLiteral("Autorizar descuentos sobre el límite del rol"), sale },
         { QStringLiteral("ventas.comprobante_repetido"), QStringLiteral("Aceptar un comprobante ya usado en otra venta"), sale },
-        { QStringLiteral("ventas.reimprimir"), QStringLiteral("Reimprimir tickets (salen con la marca COPIA)"), sale },
+        { QStringLiteral("ventas.reimprimir"), QStringLiteral("Reimprimir tickets y facturas (salen con la marca COPIA)"), sale },
         { QStringLiteral("ventas.devolver"), QStringLiteral("Hacer devoluciones"), sale },
         { QStringLiteral("ventas.baja_vencido"), QStringLiteral("Dar de baja en caja un artículo vencido"), sale },
         { QStringLiteral("caja.abrir"), QStringLiteral("Abrir la caja"), till, true, true },
@@ -67,5 +68,5 @@ bool SalesModuleFactory::keepPageOpen() const
 QWidget *SalesModuleFactory::createWidget(QWidget *parent)
 {
     return new SalesModule(products, inventory, users, cash, sales, print, customers, returns, promotions, services,
-                           parent);
+                           invoices, parent);
 }

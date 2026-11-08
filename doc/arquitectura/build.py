@@ -198,7 +198,7 @@ def core():
         ('PageCero', 'la página Avisos'),
         ('NotificationDialog', 'cada aviso'),
         ('sessiondialogs', 'ingreso, bloqueo,', 'supervisor'),
-        ('Preferencias', 'conexión e impresora'),
+        ('Preferencias', 'conexión, impresora,', 'facturación'),
         ('ModuleDialog', 'módulos instalados')])
     band(235, 120, 'Para los módulos', [
         ('CoreHost', 'implementa AguaraHost: registro de servicios y avisos'),
@@ -214,7 +214,8 @@ def core():
         ('SqlReturnService', 'devoluciones, notas de crédito'),
         ('SqlReportService', 'reportes, CSV y PDF'),
         ('SqlPromotionService', 'promociones'),
-        ('SqlServiceCatalog', 'servicios')], per_row=5, foot=26)
+        ('SqlServiceCatalog', 'servicios'),
+        ('SqlInvoiceService', 'timbrados de las facturas')], per_row=6, foot=26)
     s.text(60, 584, 'Sales usa Product y Cash. Return y Print usan Sales y Cash. Inventory y Report usan Product.',
            12, False, MUTED)
     band(615, 105, 'Piezas de los servicios', [
@@ -296,7 +297,8 @@ def interfaces():
            12, False, MUTED)
     s.text(70, 485, 'El core lee ese ID de los metadatos del plugin: con otro nivel lo salta, sin cargar su código.',
            12, False, MUTED)
-    s.text(70, 505, 'Servicios por service<T>(): Product, Inventory, User, Cash, Sales, Print, Customer, Return y Report.',
+    s.text(70, 505, 'Servicios por service<T>(): Product, Inventory, User, Cash, Sales, Print, Customer, Return, Report, '
+                    'Promotion, ServiceCatalog e Invoice.',
            12, False, MUTED)
 
     s.rect(40, 545, 1320, 95, WHITE, ACCENT)
@@ -340,7 +342,7 @@ GROUPS = [
                                      ['sesiones_caja', 'ventas_espera'],
                                      ['sesion_conteos', 'caja_movimientos', 'ventas'],
                                      ['ventas_items', 'ventas_pagos', 'devoluciones'],
-                                     ['devoluciones_items', 'notas_credito']]),
+                                     ['devoluciones_items', 'notas_credito', 'timbrados']]),
     ('Servicios', [['servicios', 'servicio_campos', 'ventas_servicios']]),
     ('Sistema', [['configuracion', 'schema_migrations']]),
 ]

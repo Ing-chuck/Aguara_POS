@@ -309,10 +309,16 @@ Salen de las tablas del diagrama y de lo habitual en comercios de Paraguay. Cada
 
 La forma exige definirla con el contador del comercio, porque la obligación depende de cada contribuyente:
 
-- [ ] **Factura con timbrado preimpreso o autoimpresor**:
-  - numeración por establecimiento y punto de expedición (`001-001-0000001`);
-  - vigencia del timbrado;
-  - controles de rango.
+- [x] **Factura como autoimpresor** (1.1.0): el cajero elige ticket o factura al cobrar.
+  - numeración por establecimiento y punto de expedición (`001-001-0000001`), una caja por punto, sin huecos también sin conexión;
+  - vigencia del timbrado, con aviso 30 días antes y con 200 números restantes;
+  - controles de rango;
+  - datos del contribuyente y timbrados en Preferencias > Facturación;
+  - original, duplicado para el archivo tributario y copias "No válido para crédito fiscal";
+  - reporte de facturas emitidas.
+- [ ] Factura en formulario preimpreso de imprenta (si algún comercio la necesita).
+- [ ] Venta a crédito (condición Crédito) en la factura.
+- [ ] Registro de comprobantes en el formato que pide la DNIT para Marangatu.
 - [ ] **Factura electrónica (SIFEN, e-Kuatia)**: es un módulo grande. Incluye:
   - XML firmado con certificado digital;
   - envío y consulta a la SET;
@@ -323,7 +329,7 @@ La forma exige definirla con el contador del comercio, porque la obligación dep
   Conviene evaluar si se construye o si se integra un proveedor de facturación electrónica.
 - [ ] Notas de crédito vinculadas a las devoluciones de la fase 5.
 
-**Hasta resolver esto, el comprobante de la fase 4 es un ticket interno**, no fiscal. Hay que decidir pronto si el comercio piloto lo necesita para el hito v1.0.
+Sin timbrado cargado, el comprobante sigue siendo el ticket interno de la fase 4.
 
 ### Fase 9: Más adelante
 
@@ -351,7 +357,7 @@ Fase 0 ─► Fase 1 ─┬─► Fase 2 ───────────┐
 
 | # | Pregunta | Recomendación |
 |---|---|---|
-| 1 | ¿Qué comprobante necesita el comercio piloto: ticket interno, factura con timbrado o factura electrónica? | **Decidido:** ticket interno por ahora. La factura sigue en la fase 8. |
+| 1 | ¿Qué comprobante necesita el comercio piloto: ticket interno, factura con timbrado o factura electrónica? | **Decidido:** ticket o factura como autoimpresor, a elección del cliente (1.1.0). La electrónica, cuando la DNIT designe al comercio. |
 | 2 | Cierre con diferencia: ¿bloquear siempre o permitir que un supervisor cierre con la diferencia registrada? | **Decidido:** con supervisor y motivo. |
 | 3 | ¿Qué impresora térmica y qué cajón se van a usar? | Comprar una ESC/POS de 80 mm de marca conocida para probar desde la fase 4. |
 | 4 | ¿Se permite stock negativo? | **Decidido:** sí, con aviso y registro. |

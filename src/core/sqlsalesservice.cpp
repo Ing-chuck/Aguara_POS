@@ -4,6 +4,7 @@
 #include "errors.h"
 #include "logging.h"
 #include "sqlcashservice.h"
+#include "sqlinvoiceservice.h"
 #include "sqlproductservice.h"
 #include "stockledger.h"
 
@@ -114,6 +115,13 @@ bool SqlSalesService::validate(const SaleDraft &draft, const SaleTotals &totals)
     if (draft.lines.isEmpty()) {
         m_lastError = tr("La venta no tiene artículos.");
         return false;
+    }
+    if (draft.invoice) {
+        const QString wrong = AguaraInvoice::checkCustomer(draft.customerName, draft.customerDocument);
+        if (!wrong.isEmpty()) {
+            m_lastError = wrong;
+            return false;
+        }
     }
     Money afterLineDiscounts = 0;
     for (const SaleLine &line : draft.lines) {
@@ -344,6 +352,15 @@ qint64 SqlSalesService::checkout(const SaleDraft &draft, const QList<SalePayment
     QList<SalePayment> settled;
     if (!settle(payments, &totals, &settled))
         return 0;
+    std::optional<Timbrado> timbrado;
+    if (draft.invoice) {
+        timbrado = m_invoices ? m_invoices->currentTimbrado(session->registerId, QDate::currentDate()) : std::nullopt;
+        if (!timbrado) {
+            m_lastError = tr("Esta caja no tiene un timbrado vigente: emita un ticket, o cargue el timbrado en "
+                             "Preferencias > Facturación.");
+            return 0;
+        }
+    }
 
     // What came before goes first, and keeps its place in the numbering
     if (online())
@@ -387,6 +404,19 @@ qint64 SqlSalesService::checkout(const SaleDraft &draft, const QList<SalePayment
     }
 
     // It stays in the queue. The customer leaves with this number on the ticket.
+    if (timbrado) {
+        const qint64 invoice = qMax(timbrado->lastUsed, m_outbox.lastInvoice(timbrado->id)) + 1;
+        if (invoice > timbrado->last) {
+            m_outbox.remove(entry.id);
+            m_lastError = tr("El timbrado de esta caja ya no tiene números: emita un ticket.");
+            return 0;
+        }
+        if (!m_outbox.setInvoice(entry.id, timbrado->id, invoice)) {
+            m_outbox.remove(entry.id);
+            m_lastError = m_outbox.lastError();
+            return 0;
+        }
+    }
     m_outbox.setNumber(entry.id, localNumber(entry.registerId));
     qCInfo(lcDatabase) << "Sale" << entry.uuid << "stays in the queue";
     QTimer::singleShot(0, this, [this]() { flushPending(); });
@@ -437,6 +467,83 @@ qint64 SqlSalesService::claimNumber(qint64 registerId, qint64 number)
     return exec(update) ? number : 0;
 }
 
+qint64 SqlSalesService::nextInvoice(qint64 timbradoId, bool *refused)
+{
+    *refused = false;
+    QSqlQuery update(db());
+    update.prepare(QStringLiteral("UPDATE timbrados SET ultimo = ultimo + 1 WHERE id = ? AND activo = 1 AND ultimo < hasta"));
+    update.addBindValue(timbradoId);
+    if (!exec(update))
+        return 0;
+    if (update.numRowsAffected() != 1) {
+        *refused = true;
+        m_lastError = tr("El timbrado de esta caja ya no tiene números: cargue el siguiente en Preferencias > Facturación.");
+        return 0;
+    }
+    QSqlQuery read(db());
+    read.prepare(QStringLiteral("SELECT ultimo FROM timbrados WHERE id = ?"));
+    read.addBindValue(timbradoId);
+    if (!exec(read) || !read.next())
+        return 0;
+    return read.value(0).toLongLong();
+}
+
+/// A factura printed without a connection keeps its number: it's on paper.
+qint64 SqlSalesService::claimInvoice(qint64 timbradoId, qint64 number, bool *refused)
+{
+    *refused = false;
+    QSqlQuery taken(db());
+    taken.prepare(QStringLiteral("SELECT caja_id, numero FROM ventas WHERE timbrado_id = ? AND factura = ?"));
+    taken.addBindValue(timbradoId);
+    taken.addBindValue(number);
+    if (!exec(taken))
+        return 0;
+    if (taken.next()) {
+        *refused = true;
+        m_lastError = tr("La factura número %1 ya está en la venta %2: dos copias del programa imprimieron con el mismo "
+                         "timbrado.").arg(number)
+                          .arg(AguaraSale::formatNumber(taken.value(0).toLongLong(), taken.value(1).toLongLong()));
+        return 0;
+    }
+    taken.finish();
+    QSqlQuery update(db());
+    update.prepare(QStringLiteral("UPDATE timbrados SET ultimo = CASE WHEN ultimo < ? THEN ? ELSE ultimo END"
+                                  " WHERE id = ? AND hasta >= ?"));
+    update.addBindValue(number);
+    update.addBindValue(number);
+    update.addBindValue(timbradoId);
+    update.addBindValue(number);
+    if (!exec(update))
+        return 0;
+    if (update.numRowsAffected() != 1) {
+        *refused = true;
+        m_lastError = tr("La factura número %1 no está en la numeración de su timbrado.").arg(number);
+        return 0;
+    }
+    return number;
+}
+
+void SqlSalesService::fillInvoice(InvoiceNumber *invoice, qint64 timbradoId, qint64 number) const
+{
+    if (!m_invoices || timbradoId == 0 || number == 0)
+        return;
+    std::optional<Timbrado> t = m_invoices->known(timbradoId);
+    if (!t) {
+        m_invoices->timbrados(true);
+        t = m_invoices->known(timbradoId);
+    }
+    invoice->timbradoId = timbradoId;
+    invoice->number = number;
+    if (!t)
+        return;
+    invoice->timbrado = t->number;
+    invoice->validFrom = t->validFrom;
+    invoice->validTo = t->validTo;
+    invoice->establishment = t->establishment;
+    invoice->point = t->point;
+    invoice->address = t->address;
+}
+
 /// One sale into the database, in one transaction. Safe to repeat: if the
 /// connection died during a COMMIT that did reach the server, the sale's uuid
 /// finds it.
@@ -480,6 +587,18 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
             repeated << tr("Comprobante %1, ya usado en la venta %2").arg(p.reference, usedBy);
     }
 
+    qint64 timbradoId = entry.timbradoId;
+    if (entry.draft.invoice && timbradoId == 0) {
+        const std::optional<Timbrado> t = m_invoices ? m_invoices->currentTimbrado(entry.registerId, entry.when.date())
+                                                     : std::nullopt;
+        if (!t) {
+            m_lastError = tr("Esta caja no tiene un timbrado vigente: emita un ticket, o cargue el timbrado en "
+                             "Preferencias > Facturación.");
+            return Push::Refused;
+        }
+        timbradoId = t->id;
+    }
+
     if (!begin())
         return failure(generation);
     const qint64 number = entry.number > 0 ? claimNumber(entry.registerId, entry.number)
@@ -488,13 +607,26 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
         rollback();
         return failure(generation);
     }
+    qint64 invoice = 0;
+    if (entry.draft.invoice) {
+        bool refused = false;
+        invoice = entry.invoiceNumber > 0 ? claimInvoice(timbradoId, entry.invoiceNumber, &refused)
+                                          : nextInvoice(timbradoId, &refused);
+        if (invoice == 0) {
+            const QString reason = m_lastError;
+            rollback();
+            m_lastError = reason;
+            return refused ? Push::Refused : failure(generation);
+        }
+    }
     const QString printed = AguaraSale::formatNumber(entry.registerId, number);
 
     QSqlQuery head(db());
     head.prepare(QStringLiteral(
         "INSERT INTO ventas (uuid, caja_id, sesion_id, numero, fecha, usuario, estado, impresiones, cliente_id,"
         " cliente_nombre, cliente_documento, bruto, descuento, neto, redondeo, total, gravado10, iva10, gravado5,"
-        " iva5, exento, servicios) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        " iva5, exento, servicios, timbrado_id, factura)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     head.addBindValue(entry.uuid);
     head.addBindValue(entry.registerId);
     head.addBindValue(entry.sessionId);
@@ -509,6 +641,8 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
     for (Money value : { totals.gross, totals.discount, totals.net, totals.rounding, totals.total,
                          totals.taxed10, totals.vat10, totals.taxed5, totals.vat5, totals.exempt, totals.services })
         head.addBindValue(value);
+    head.addBindValue(invoice != 0 ? QVariant(timbradoId) : QVariant(QVariant::LongLong));
+    head.addBindValue(invoice != 0 ? QVariant(invoice) : QVariant(QVariant::LongLong));
     if (!exec(head)) {
         rollback();
         return failure(generation);
@@ -610,6 +744,8 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
 
     *saleId = id;
     m_cash->noteNumber(number);
+    if (invoice != 0 && m_invoices)
+        m_invoices->noteUsed(timbradoId, invoice);
 
     // Allowed on purpose, and on record: late purchases must not stop a sale
     for (auto it = sold.cbegin(); it != sold.cend(); ++it) {
@@ -700,6 +836,7 @@ std::optional<SaleRecord> SqlSalesService::queuedSale(qint64 id) const
     record.customerId = entry->draft.customerId;
     record.customerName = entry->draft.customerName;
     record.customerDocument = entry->draft.customerDocument;
+    fillInvoice(&record.invoice, entry->timbradoId, entry->invoiceNumber);
     record.totals = AguaraSale::totals(entry->draft);
     if (!settle(entry->payments, &record.totals, &record.payments))
         return std::nullopt;
@@ -726,7 +863,7 @@ QList<SaleRecord> SqlSalesService::readSales(const QString &where, const QVarian
     q.prepare(QStringLiteral(
         "SELECT id, caja_id, sesion_id, numero, fecha, usuario, estado, bruto, descuento, neto, redondeo, total,"
         " gravado10, iva10, gravado5, iva5, exento, anulada_por, anulada_fecha, motivo, impresiones,"
-        " cliente_id, cliente_nombre, cliente_documento, servicios FROM ventas ") + where);
+        " cliente_id, cliente_nombre, cliente_documento, servicios, timbrado_id, factura FROM ventas ") + where);
     for (const QVariant &value : values)
         q.addBindValue(value);
     if (!exec(q))
@@ -758,6 +895,7 @@ QList<SaleRecord> SqlSalesService::readSales(const QString &where, const QVarian
         s.customerName = q.value(22).toString();
         s.customerDocument = q.value(23).toString();
         s.totals.services = q.value(24).toLongLong();
+        fillInvoice(&s.invoice, q.value(25).toLongLong(), q.value(26).toLongLong());
         result << s;
     }
     return result;

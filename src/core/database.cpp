@@ -1151,5 +1151,46 @@ QList<Migration> coreMigrations()
     v12.sqlite = servicesSchema(false);
     v12.postgresql = servicesSchema(true);
 
-    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12 };
+    // Facturas printed by the program as autoimpresor. A timbrado row is one
+    // point of sale of one register; `ultimo` is the last number it printed,
+    // desde - 1 before the first. A sale with a factura points to its row.
+    const auto invoicesSchema = [](bool postgres) {
+        const QString id = postgres ? QStringLiteral("BIGSERIAL PRIMARY KEY") : QStringLiteral("INTEGER PRIMARY KEY AUTOINCREMENT");
+        const QString big = postgres ? QStringLiteral("BIGINT") : QStringLiteral("INTEGER");
+        const QString date = postgres ? QStringLiteral("DATE") : QStringLiteral("TEXT");
+        const QStringList statements = {
+            QStringLiteral(
+                "CREATE TABLE timbrados ("
+                " id              $ID,"
+                " numero          TEXT    NOT NULL,"
+                " inicio          $DATE   NOT NULL,"
+                " fin             $DATE   NOT NULL,"
+                " establecimiento TEXT    NOT NULL,"
+                " punto           TEXT    NOT NULL,"
+                " desde           $BIG    NOT NULL,"
+                " hasta           $BIG    NOT NULL,"
+                " ultimo          $BIG    NOT NULL,"
+                " caja_id         $BIG    NOT NULL REFERENCES cajas(id),"
+                " direccion       TEXT    NOT NULL DEFAULT '',"
+                " activo          INTEGER NOT NULL DEFAULT 1,"
+                " CHECK (desde >= 1 AND hasta >= desde AND ultimo >= desde - 1 AND ultimo <= hasta),"
+                " UNIQUE (numero, establecimiento, punto))"),
+            QStringLiteral("ALTER TABLE ventas ADD COLUMN timbrado_id $BIG REFERENCES timbrados(id)"),
+            QStringLiteral("ALTER TABLE ventas ADD COLUMN factura $BIG"),
+            QStringLiteral("CREATE UNIQUE INDEX ventas_factura ON ventas (timbrado_id, factura)"),
+        };
+        QStringList result;
+        for (QString sql : statements)
+            result << sql.replace(QLatin1String("$ID"), id).replace(QLatin1String("$BIG"), big)
+                         .replace(QLatin1String("$DATE"), date);
+        return result;
+    };
+
+    Migration v13;
+    v13.version = 13;
+    v13.description = QStringLiteral("facturas: timbrados and their numbers");
+    v13.sqlite = invoicesSchema(false);
+    v13.postgresql = invoicesSchema(true);
+
+    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13 };
 }

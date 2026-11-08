@@ -10,7 +10,7 @@
 <text x="490.0" y="212.5" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606D" text-anchor="middle">Ventana principal, servicios, acceso a datos y carga de módulos</text>
 <rect x="70" y="300" width="840" height="90" rx="6" ry="6" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
 <text x="490.0" y="341.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1F2933" text-anchor="middle">aguara_interfaces.dll</text>
-<text x="490.0" y="359.5" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606D" text-anchor="middle">src/interfaces: interfaces, tipos de datos y estilo, compartidos. Nivel de API 10</text>
+<text x="490.0" y="359.5" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#52606D" text-anchor="middle">src/interfaces: interfaces, tipos de datos y estilo, compartidos. Nivel de API 11</text>
 <polyline points="490,245 490,300" fill="none" stroke="#7B8794" stroke-width="1.4"/>
 <polygon points="494.5,291.0 490,300 485.5,291.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
 <rect x="477.1340000629425" y="265" width="25.73199987411499" height="16" fill="#FFFFFF"/>

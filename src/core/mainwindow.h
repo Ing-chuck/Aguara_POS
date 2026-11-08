@@ -85,6 +85,7 @@ private slots:
     void backupNow();
     void configureConnection();
     void configurePrinter();
+    void configureInvoices();
     void configureTelemetry();
     void reportBug();
     void openLogFolder();
@@ -179,6 +180,7 @@ private:
     QAction* bugReportAct = nullptr;
     Telemetry *telemetry = nullptr;
     QAction* printerAct = nullptr;
+    QAction* invoiceAct = nullptr;
     QAction* quitAct = nullptr;
     QAction* aboutAct = nullptr;
     QAction* aboutModulesAct = nullptr;

@@ -3,6 +3,7 @@
 #include "testsupport.h"
 
 #include "closingsheet.h"
+#include "invoicesettingsdialog.h"
 #include "labelsheet.h"
 #include "passwordhash.h"
 #include "sqluserservice.h"
@@ -95,6 +96,8 @@ private slots:
     void sellingATopUp();
     void aGiroReceivedHandsMoneyOut();
     void servicesPage();
+    void ticketOrFactura();
+    void invoiceSettings();
     void goodArticlesDontAsk();
     void scanningProblemsStayOnThePage();
     void quantityPrefixAndRepeatedScans();
@@ -1933,6 +1936,149 @@ void tst_Modules::addServices()
     QVERIFY(m_core.services->saveService(giro));
 }
 
+/// With a timbrado, F12 asks first: ticket or factura.
+void tst_Modules::ticketOrFactura()
+{
+    QVERIFY(showSales());
+    // the customers module gives it to cashiers: the factura can save the customer
+    QVERIFY(m_users->registerPermissions({ { QStringLiteral("clientes.editar"), QStringLiteral("Crear y modificar clientes"),
+                                             QStringLiteral("Clientes"), true, true } }));
+    QVERIFY(m_users->login(QStringLiteral("cajero"), QStringLiteral("clave123")));
+    QVERIFY(openTill());
+    Timbrado t;
+    t.number = QStringLiteral("12345678");
+    t.validFrom = QDate::currentDate().addDays(-1);
+    t.validTo = QDate::currentDate().addDays(10);         // close to its end: the till says so
+    t.establishment = QStringLiteral("001");
+    t.point = QStringLiteral("003");
+    t.last = 1000;
+    t.registerId = m_core.cash->currentRegister().id;
+    QVERIFY(m_core.invoices->saveTimbrado(t));
+    PrinterSettings thermal;
+    thermal.kind = PrinterKind::Thermal;
+    thermal.name = QStringLiteral("TM-T20");
+    thermal.openDrawerOnCash = false;
+    m_core.print->savePrinterSettings(thermal);
+
+    // a factura for a customer who isn't saved yet: saved on the way
+    scan(QStringLiteral("7840001"));
+    whenDialogOpens([](QDialog *ask) {
+        QVERIFY(ask->findChild<QLabel *>(QStringLiteral("invoiceWarning"))->text().contains(QStringLiteral("vence")));
+        QTest::keyClick(ask, Qt::Key_F);
+        auto document = ask->findChild<QLineEdit *>(QStringLiteral("invoiceDocument"));
+        auto name = ask->findChild<QLineEdit *>(QStringLiteral("invoiceName"));
+        QVERIFY(document->hasFocus());
+        QTest::keyClicks(document, QStringLiteral("80009735-1"));
+        QTest::keyClick(document, Qt::Key_Return);
+        QVERIFY(name->hasFocus());
+        auto save = ask->findChild<QCheckBox *>(QStringLiteral("invoiceSaveCustomer"));
+        QVERIFY(save->isVisible());
+        save->setChecked(true);
+        QTest::keyClicks(name, QStringLiteral("Comercial Ejemplo S.A."));
+        whenDialogOpens([](QDialog *payment) { enterUntilCharged(payment); });
+        QTest::keyClick(name, Qt::Key_Return);
+    });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 0);
+    QCOMPARE(label("saleMessage")->text(), QStringLiteral("Factura 001-003-0000001 cobrada."));
+    QCOMPARE(m_core.printed.size(), 2);                     // the original and the archive's copy
+    QList<SaleRecord> sold = m_core.sales->sessionSales(m_core.cash->currentSession()->id);
+    QCOMPARE(sold.size(), 1);
+    QCOMPARE(sold.first().invoice.number, qint64(1));
+    QCOMPARE(sold.first().customerName, QStringLiteral("Comercial Ejemplo S.A."));
+    QVERIFY(sold.first().customerId != 0);
+    QCOMPARE(m_core.customers->customers(QStringLiteral("80009735-1")).size(), 1);
+
+    // the next time the CI's digits find the same customer
+    scan(QStringLiteral("7840002"));
+    whenDialogOpens([](QDialog *ask) {
+        QTest::keyClick(ask, Qt::Key_F);
+        auto document = ask->findChild<QLineEdit *>(QStringLiteral("invoiceDocument"));
+        QTest::keyClicks(document, QStringLiteral("80009735"));
+        QTest::keyClick(document, Qt::Key_Return);
+        QCOMPARE(document->text(), QStringLiteral("80009735-1"));
+        QCOMPARE(ask->findChild<QLineEdit *>(QStringLiteral("invoiceName"))->text(), QStringLiteral("Comercial Ejemplo S.A."));
+        // a name without a document isn't a factura: it stays open and says why
+        document->clear();
+        ask->accept();
+        QVERIFY(ask->isVisible());
+        QVERIFY(ask->findChild<QLabel *>(QStringLiteral("invoiceError"))->text().contains(QStringLiteral("Sin Nombre")));
+        whenDialogOpens([](QDialog *payment) { enterUntilCharged(payment); });
+        ask->findChild<QPushButton *>(QStringLiteral("invoiceAnonymous"))->click();
+    });
+    press(Qt::Key_F12);
+    QCOMPARE(label("saleMessage")->text(), QStringLiteral("Factura 001-003-0000002 cobrada."));
+    sold = m_core.sales->sessionSales(m_core.cash->currentSession()->id);
+    QVERIFY(sold.first().customerDocument.isEmpty());       // Sin Nombre
+
+    // Enter: a ticket, as always
+    scan(QStringLiteral("7840002"));
+    whenDialogOpens([](QDialog *ask) {
+        whenDialogOpens([](QDialog *payment) { enterUntilCharged(payment); });
+        QTest::keyClick(ask, Qt::Key_Return);
+    });
+    press(Qt::Key_F12);
+    QVERIFY(label("saleMessage")->text().startsWith(QStringLiteral("Venta ")));
+    sold = m_core.sales->sessionSales(m_core.cash->currentSession()->id);
+    QCOMPARE(sold.size(), 3);
+    QVERIFY(!sold.first().invoice.issued());
+
+    // Esc goes back to the sale
+    scan(QStringLiteral("7840002"));
+    whenDialogOpens([](QDialog *ask) { ask->reject(); });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 1);
+}
+
+/// Preferencias > Facturación: the taxpayer and a timbrado.
+void tst_Modules::invoiceSettings()
+{
+    openUsers();
+    InvoiceSettingsDialog dialog(m_core.print.get(), m_core.invoices.get());
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+    auto set = [&dialog](const char *name, const QString &text) {
+        dialog.findChild<QLineEdit *>(QLatin1String(name))->setText(text);
+    };
+    set("invoiceTradeName", QStringLiteral("Despensa Aguara"));
+    set("invoiceRuc", QStringLiteral("80009735-2"));
+    dialog.accept();
+    QVERIFY(dialog.isVisible());
+    QVERIFY(dialog.findChild<QLabel *>(QStringLiteral("invoiceStatus"))->text().contains(QStringLiteral("razón social")));
+    set("invoiceLegalName", QStringLiteral("Aguara Comercial S.R.L."));
+    set("invoiceActivity", QStringLiteral("Comercio al por menor"));
+    set("invoiceAddress", QStringLiteral("Mcal. López 1234"));
+    dialog.accept();
+    QVERIFY(dialog.findChild<QLabel *>(QStringLiteral("invoiceStatus"))->text().contains(QStringLiteral("RUC no es válido")));
+
+    // a timbrado for this register
+    const CashRegister till = m_core.cash->currentRegister();
+    whenDialogOpens([](QDialog *one) {
+        one->findChild<QLineEdit *>(QStringLiteral("timbradoNumber"))->setText(QStringLiteral("1234"));
+        one->accept();
+        QVERIFY(one->findChild<QLabel *>(QStringLiteral("timbradoError"))->text().contains(QStringLiteral("8 dígitos")));
+        one->findChild<QLineEdit *>(QStringLiteral("timbradoNumber"))->setText(QStringLiteral("12345678"));
+        one->findChild<QSpinBox *>(QStringLiteral("timbradoLast"))->setValue(5000);
+        one->accept();
+    });
+    dialog.findChild<QPushButton *>(QStringLiteral("timbradoAdd"))->click();
+    QCOMPARE(dialog.findChild<QTableWidget *>(QStringLiteral("timbradoTable"))->rowCount(), 1);
+    const Timbrado saved = m_core.invoices->timbrados().first();
+    QCOMPARE(saved.number, QStringLiteral("12345678"));
+    QCOMPARE(saved.registerId, till.id);
+    QCOMPARE(saved.last, qint64(5000));
+    QCOMPARE(dialog.findChild<QTableWidget *>(QStringLiteral("timbradoTable"))->item(0, 4)->text(),
+             QStringLiteral("001-001-0000001"));
+
+    set("invoiceRuc", QStringLiteral("80009735-1"));
+    dialog.accept();
+    QVERIFY(!dialog.isVisible());
+    const StoreInfo store = m_core.print->storeInfo();
+    QCOMPARE(store.legalName, QStringLiteral("Aguara Comercial S.R.L."));
+    QCOMPARE(store.ruc, QStringLiteral("80009735-1"));
+    QCOMPARE(store.name, QStringLiteral("Despensa Aguara"));
+}
+
 void tst_Modules::sellingATopUp()
 {
     QVERIFY(showSales());
@@ -3087,7 +3233,7 @@ void tst_Modules::printerFailureDoesNotStopTheSale()
 
     QCOMPARE(saleLines()->rowCount(), 0);               // charged all the same
     QCOMPARE(m_core.sales->sessionSales(m_core.cash->currentSession()->id).size(), 1);
-    QVERIFY(label("saleMessage")->text().contains(QStringLiteral("sin ticket")));
+    QVERIFY(label("saleMessage")->text().contains(QStringLiteral("sin imprimir")));
     QVERIFY(label("saleMessage")->text().contains(QStringLiteral("no responde")));
 }
 

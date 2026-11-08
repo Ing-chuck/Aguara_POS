@@ -9,6 +9,7 @@
 #include "module_dialog.h"
 #include "notificationdialog.h"
 #include "printersettingsdialog.h"
+#include "invoicesettingsdialog.h"
 #include "sessiondialogs.h"
 #include "sqluserservice.h"
 #include <version.h>
@@ -125,6 +126,8 @@ void MainWindow::setUsers(SqlUserService *service, int lockMinutes)
         { QStringLiteral("datos.respaldar"), tr("Hacer copias de seguridad"), tr("Sistema") },
         { QStringLiteral("datos.conexion"), tr("Cambiar la conexión a los datos"), tr("Sistema"), false },
         { QStringLiteral("sistema.impresion"), tr("Configurar la impresora y los datos del comercio"), tr("Sistema") },
+        // the administrator's: a wrong timbrado prints facturas that aren't valid
+        { QStringLiteral("sistema.facturacion"), tr("Configurar la facturación y los timbrados"), tr("Sistema"), false },
         { QStringLiteral("caja.salir_abierta"), tr("Salir del programa con la caja abierta"), tr("Caja") },
     };
     for (const LoadedModule &module : qAsConst(modules)) {
@@ -734,6 +737,18 @@ void MainWindow::configurePrinter()
     PrinterSettingsDialog(print, this).exec();
 }
 
+/// Preferencias > Facturación
+void MainWindow::configureInvoices()
+{
+    auto print = host->service<PrintService>();
+    auto invoices = host->service<InvoiceService>();
+    if (!print || !invoices)
+        return;
+    if (users && !users->authorize(QStringLiteral("sistema.facturacion"), tr("Configurar la facturación"), this))
+        return;
+    InvoiceSettingsDialog(print, invoices, this).exec();
+}
+
 void MainWindow::about()
 {
     QDialog dialog(this);
@@ -821,6 +836,9 @@ void MainWindow::createActions()
     printerAct = new QAction(tr("&Impresora y comercio..."), this);
     printerAct->setObjectName(QStringLiteral("printerAction"));
     connect(printerAct, &QAction::triggered, this, &MainWindow::configurePrinter);
+    invoiceAct = new QAction(tr("&Facturación..."), this);
+    invoiceAct->setObjectName(QStringLiteral("invoiceAction"));
+    connect(invoiceAct, &QAction::triggered, this, &MainWindow::configureInvoices);
 
     telemetryAct = new QAction(tr("&Telemetría..."), this);
     telemetryAct->setObjectName(QStringLiteral("telemetryAction"));
@@ -868,6 +886,7 @@ void MainWindow::createMenus()
     preferencesMenu = menuBar()->addMenu(tr("&Preferencias"));
     preferencesMenu->addAction(connectionAct);
     preferencesMenu->addAction(printerAct);
+    preferencesMenu->addAction(invoiceAct);
     preferencesMenu->addAction(telemetryAct);
 
     helpMenu = menuBar()->addMenu(tr("A&yuda"));

@@ -7,6 +7,7 @@
 
 #include <cashservice.h>
 #include <inventoryservice.h>
+#include <invoiceservice.h>
 #include <returnservice.h>
 #include <salesservice.h>
 #include <servicecatalog.h>
@@ -120,6 +121,7 @@ const QList<SqlReportService::Entry> &SqlReportService::entries()
         { report(QStringLiteral("stock.ajustes"), tr("Ajustes de stock"), stock, Dates | User | Category), &SqlReportService::adjustments },
         { report(QStringLiteral("iva.resumen"), tr("Resumen de IVA"), tax, Dates | Register), &SqlReportService::vatSummary },
         { report(QStringLiteral("iva.libro"), tr("Libro de ventas (borrador)"), tax, Dates | Register), &SqlReportService::salesBook },
+        { report(QStringLiteral("facturas.emitidas"), tr("Facturas emitidas"), tax, Dates | Register), &SqlReportService::invoicesIssued },
         { report(QStringLiteral("auditoria"), tr("Registro de auditoría"), audit, Dates | User | Text, QString::fromLatin1(kAudit), tr("Acción o texto")), &SqlReportService::auditLog },
     };
     return list;
@@ -999,7 +1001,56 @@ bool SqlReportService::salesBook(const ReportFilter &f, ReportResult *r)
         r->rows << row;
     }
     r->totals = totals;
-    r->note = tr("Borrador interno: los tickets no son comprobantes fiscales, y el formato de la SET se define con el contador (fase 8).");
+    r->note = tr("Borrador interno con tickets y facturas. Las facturas, una por una, están en \"Facturas emitidas\". "
+                 "El formato del registro de comprobantes se define con el contador.");
+    return true;
+}
+
+/// Every factura in order, also the voided ones: a number never disappears.
+bool SqlReportService::invoicesIssued(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values;
+    ReportFilter any = f;
+    any.user.clear();
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT v.fecha, t.establecimiento, t.punto, v.factura, t.numero, v.estado, v.cliente_documento,"
+            " v.cliente_nombre, v.gravado10, v.iva10, v.gravado5, v.iva5, v.exento"
+            " FROM ventas v JOIN timbrados t ON t.id = v.timbrado_id WHERE v.factura IS NOT NULL")
+            + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), any, &values)
+            + QStringLiteral(" ORDER BY t.establecimiento, t.punto, v.factura"), values))
+        return false;
+    r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Factura"), ReportCell::Text },
+                   { tr("Timbrado"), ReportCell::Text }, { tr("Estado"), ReportCell::Text },
+                   { tr("RUC o C.I."), ReportCell::Text }, { tr("Cliente"), ReportCell::Text },
+                   { tr("Gravado 10 %"), ReportCell::Money }, { tr("IVA 10 %"), ReportCell::Money },
+                   { tr("Gravado 5 %"), ReportCell::Money }, { tr("IVA 5 %"), ReportCell::Money },
+                   { tr("Exento"), ReportCell::Money }, { tr("Total"), ReportCell::Money } };
+    Row totals = { tr("Total"), QVariant(), QVariant(), QVariant(), QVariant(), QVariant(),
+                   Money(0), Money(0), Money(0), Money(0), Money(0), Money(0) };
+    while (q.next()) {
+        const bool voided = q.value(5).toString() == QLatin1String(SaleState::Voided);
+        const QString document = q.value(6).toString();
+        Row row = { q.value(0).toDateTime(),
+                    AguaraInvoice::formatNumber(q.value(1).toString(), q.value(2).toString(), q.value(3).toLongLong()),
+                    q.value(4).toString(), voided ? tr("Anulada") : tr("Emitida"),
+                    document.isEmpty() ? QStringLiteral("X") : document,
+                    document.isEmpty() ? AguaraInvoice::anonymousName() : q.value(7).toString() };
+        Money total = 0;
+        for (int i = 8; i <= 12; ++i) {
+            const Money amount = voided ? 0 : q.value(i).toLongLong();
+            row << amount;
+            totals[i - 2] = totals.at(i - 2).toLongLong() + amount;
+            if (i == 8 || i == 10 || i == 12)
+                total += amount;
+        }
+        row << total;
+        totals[11] = totals.at(11).toLongLong() + total;
+        r->rows << row;
+    }
+    r->totals = totals;
+    r->note = tr("Las anuladas figuran sin importes. Sin los cobros por cuenta de terceros, que no son parte de la "
+                 "factura. Las devoluciones no restan: su nota de crédito fiscal todavía no la emite el programa.");
     return true;
 }
 

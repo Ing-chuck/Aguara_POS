@@ -17,6 +17,7 @@
 #include "sqlproductservice.h"
 #include "sqlpromotionservice.h"
 #include "sqlservicecatalog.h"
+#include "sqlinvoiceservice.h"
 #include "sqlreportservice.h"
 #include "sqlreturnservice.h"
 #include "sqlsalesservice.h"
@@ -160,6 +161,10 @@ int main(int argc, char *argv[])
     cash.setUsers(&users);
     SqlSalesService sales(&connection, &products, &cash);
     sales.setUsers(&users);
+    SqlInvoiceService invoices(&connection);
+    invoices.setUsers(&users);
+    invoices.timbrados();       // remembered: a register prints facturas during an outage
+    sales.setInvoices(&invoices);
     SqlPrintService print(&connection, &sales, &cash);
     print.setUsers(&users);
     print.storeInfo();          // remembered: a ticket must print during an outage
@@ -187,6 +192,7 @@ int main(int argc, char *argv[])
     host.registerService(ReportService_iid, &reports);
     host.registerService(PromotionService_iid, &promotions);
     host.registerService(ServiceCatalog_iid, &services);
+    host.registerService(InvoiceService_iid, &invoices);
 
     // Nothing opens without a user. First run: create the administrator.
     if (users.hasUsers()) {

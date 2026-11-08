@@ -299,6 +299,57 @@ y la reversion con el proveedor se hace aparte. Sin conexion se ofrecen los ulti
 **Servicios por proveedor** da lo cobrado, lo pagado, lo que hay que rendir, los cargos y la
 comision exacta; **Operaciones de servicios** lista cada una con sus datos y busca por telefono o NIS.
 
+# Facturas
+La caja imprime **tickets** (internos, "No valido como factura") o **facturas legales** como
+**autoimpresor**, con el timbrado que otorga la DNIT (ex SET). Lo que lleva la factura sale del
+Decreto 6539/05 con la redaccion del Decreto 10797/13: el articulo 19 (lo que trae el papel) y el
+articulo 20 (lo que se completa en la venta). La factura electronica (SIFEN, e-Kuatia) es otra cosa
+y no esta hecha.
+
+**Configuracion:** `Preferencias > Facturacion`, con el permiso `sistema.facturacion` (solo el
+administrador). Dos pestanas:
+
+* **Datos del contribuyente:** razon social, nombre de fantasia, RUC (con digito verificador),
+  actividad economica, domicilio principal, telefono y el texto de la autorizacion como
+  autoimpresor. Se guardan en `configuracion` (`comercio.*`) con los demas datos del comercio
+  (`StoreInfo`). Una casilla decide si sale tambien el **duplicado para el archivo tributario**.
+* **Timbrados:** numero (8 cifras), vigencia, establecimiento y punto de expedicion (`001-002`),
+  numeros autorizados (desde, hasta), la caja que lo imprime y la direccion del local si no es la
+  principal. Cada punto es de una caja. Tabla `timbrados` (migracion 13), `InvoiceService` en
+  `src/interfaces/invoiceservice.h`. Una vez que imprimio facturas solo cambian el fin de la
+  vigencia, el ultimo numero, la direccion y si esta en uso.
+
+**En la caja:** si la caja tiene un timbrado vigente con numeros, F12 pregunta primero
+**¿Ticket o factura?** (Enter o T: ticket; F: factura). La factura pide el RUC o la cedula y el
+nombre; un cliente ya cargado se completa solo (tambien escribiendo la cedula de alguien con RUC),
+uno nuevo se puede guardar ahi mismo, y **Sin nombre** sale con "Sin Nombre" y una X en RUC y C.I.
+Avisa cuando faltan 30 dias para el vencimiento o quedan 200 numeros. Sin timbrado, la caja solo
+hace tickets y no pregunta.
+
+**Numeracion:** `SaleDraft::invoice` pide la factura; `checkout()` toma el timbrado de la caja
+(`currentTimbrado()`, el mas nuevo si dos se superponen) y el numero en la misma transaccion de la
+venta (`timbrados.ultimo`), sin huecos ni repetidos. Sin conexion, la caja numera su punto con lo que
+sabe (el ultimo numero leido y la cola) y la venta sube despues con ese numero: el papel ya salio.
+`ventas.timbrado_id` y `ventas.factura` la guardan; una anulada conserva su numero.
+
+**El papel:** encabezado con el nombre de fantasia, la razon social, el RUC, la actividad, la casa
+matriz y la sucursal, **TIMBRADO N°**, inicio y fin de vigencia, **FACTURA N° 001-002-0000123** y la
+autorizacion. Despues la fecha, **Condicion: Contado**, el RUC o C.I. y el nombre del cliente, cada
+linea con cantidad, precio unitario con IVA, tasa e importe, los subtotales exentas / 5 % / 10 %, el
+total y la **liquidacion del IVA**. Al pie, **ORIGINAL: CLIENTE** o **DUPLICADO: ARCHIVO
+TRIBUTARIO**; una reimpresion dice **COPIA - No valido para credito fiscal**. La factura se imprime
+siempre (tambien si la caja no imprime tickets), y si el equipo no tiene impresora lo avisa. Los
+servicios ponen solo su cargo en la factura; el dinero de terceros va despues, en "Cobros por cuenta
+de terceros", fuera de la factura, igual que el redondeo del efectivo y los pagos.
+
+**Reportes:** **Facturas emitidas** (grupo IVA) lista cada numero en orden, tambien las anuladas
+(sin importes), con el RUC o C.I., el cliente y los importes por tasa.
+
+**Falta (a confirmar con el contador):** la nota de credito fiscal de las devoluciones (hoy la
+devolucion de una venta con factura emite la nota de credito interna), la venta a credito (la
+condicion es siempre Contado), el formato del registro de comprobantes para Marangatu, y la factura
+electronica para quien la DNIT designe.
+
 # Caja y ventas
 
 Cada computadora es una **caja**: se crea sola la primera vez y se le cambia el nombre en
@@ -318,7 +369,7 @@ frena las ventas hasta que un supervisor la cierre.
 | F6 / F7 | Poner en espera / recuperar |
 | F8 | Cliente de la venta |
 | F9 | Servicio: recarga, factura o giro (ver [Servicios](#servicios)) |
-| F12 | Cobrar |
+| F12 | Cobrar (con timbrado, pregunta antes: Enter o T ticket, F factura) |
 | Supr | Quitar la linea |
 | Esc | Borrar lo escrito; sin nada escrito, cancelar la venta |
 
@@ -347,7 +398,8 @@ El primer ticket de una venta es el original, aunque salga mas tarde; los siguie
 piden `ventas.reimprimir` y quedan en la auditoria (`Caja > Ventas de la sesion`, tambien en PDF).
 Abrir el cajon a mano (`Caja > Abrir cajon`) pide `caja.abrir_cajon` y queda en la auditoria. Con una
 termica configurada, la planilla de cierre sale en el ticket; si no, en una pagina con vista previa.
-El ticket es **interno** y lo dice ("No valido como factura"): no lleva timbrado hasta la fase 8.
+El ticket es **interno** y lo dice ("No valido como factura"). La factura legal se ve en
+[Facturas](#facturas).
 
 **Ninguna venta se pierde:** cada venta se escribe primero en una cola en el disco de este equipo
 (`%APPDATA%\Aguara\AguaraPOS\ventas-pendientes-aguara.db`, un archivo SQLite con escritura forzada) y

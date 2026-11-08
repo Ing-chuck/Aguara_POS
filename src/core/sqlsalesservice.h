@@ -12,6 +12,7 @@
 class ConnectionMonitor;
 class QSqlQuery;
 class SqlCashService;
+class SqlInvoiceService;
 class SqlProductService;
 class UserService;
 
@@ -33,6 +34,8 @@ public:
 
     /// Who is selling, and where changes are recorded (may stay null).
     void setUsers(UserService *users) { m_users = users; }
+    /// Where facturas get their numbers. Without it, a sale is only a ticket.
+    void setInvoices(SqlInvoiceService *invoices) { m_invoices = invoices; }
 
     /// The queue, for tests and for setting its file before the first sale.
     SaleOutbox *outbox() { return &m_outbox; }
@@ -75,6 +78,11 @@ private:
     bool settle(const QList<SalePayment> &payments, SaleTotals *totals, QList<SalePayment> *settled) const;
     qint64 nextNumber(qint64 registerId);
     qint64 claimNumber(qint64 registerId, qint64 number);
+    /// Inside the sale's transaction, as nextNumber() and claimNumber(). 0 with
+    /// `refused` if the database said no, as opposed to a lost connection.
+    qint64 nextInvoice(qint64 timbradoId, bool *refused);
+    qint64 claimInvoice(qint64 timbradoId, qint64 number, bool *refused);
+    void fillInvoice(InvoiceNumber *invoice, qint64 timbradoId, qint64 number) const;
     Push push(const OutboxEntry &entry, qint64 *saleId);
     Push failure(int generation);
     qint64 localNumber(qint64 registerId);
@@ -86,6 +94,7 @@ private:
     SqlCashService *m_cash;
     QString m_connectionName;
     UserService *m_users = nullptr;
+    SqlInvoiceService *m_invoices = nullptr;
     bool m_inTransaction = false;
     SaleOutbox m_outbox;
     QTimer m_retry;

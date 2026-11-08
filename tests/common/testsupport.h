@@ -17,6 +17,7 @@
 #include "sqlproductservice.h"
 #include "sqlpromotionservice.h"
 #include "sqlservicecatalog.h"
+#include "sqlinvoiceservice.h"
 #include "sqlreportservice.h"
 #include "sqlreturnservice.h"
 #include "sqlsalesservice.h"
@@ -147,6 +148,8 @@ public:
         inventory.reset(new SqlInventoryService(monitor.get(), products.get()));
         cash.reset(new SqlCashService(monitor.get(), QStringLiteral("PC-TEST")));
         sales.reset(new SqlSalesService(monitor.get(), products.get(), cash.get()));
+        invoices.reset(new SqlInvoiceService(monitor.get()));
+        sales->setInvoices(invoices.get());
         static int queues = 0;
         sales->outbox()->setPath(QStringLiteral("%1/cola-%2.db").arg(dir).arg(++queues));
         print.reset(new SqlPrintService(monitor.get(), sales.get(), cash.get()));
@@ -174,6 +177,7 @@ public:
         host->registerService(ReportService_iid, reports.get());
         host->registerService(PromotionService_iid, promotions.get());
         host->registerService(ServiceCatalog_iid, services.get());
+        host->registerService(InvoiceService_iid, invoices.get());
         return true;
     }
 
@@ -187,6 +191,7 @@ public:
         customers.reset();
         print.reset();
         sales.reset();
+        invoices.reset();
         cash.reset();
         inventory.reset();
         products.reset();
@@ -203,6 +208,7 @@ public:
     std::unique_ptr<SqlInventoryService> inventory;
     std::unique_ptr<SqlCashService> cash;
     std::unique_ptr<SqlSalesService> sales;
+    std::unique_ptr<SqlInvoiceService> invoices;
     std::unique_ptr<SqlPrintService> print;
     std::unique_ptr<SqlCustomerService> customers;
     std::unique_ptr<SqlReturnService> returns;

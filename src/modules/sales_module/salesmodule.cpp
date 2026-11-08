@@ -3,6 +3,7 @@
 #include "cashdialogs.h"
 #include "saledialogs.h"
 #include "servicedialogs.h"
+#include "invoicedialogs.h"
 
 #include <formcheck.h>
 #include <livesearch.h>
@@ -44,9 +45,10 @@ QLabel *figure(QGridLayout *grid, int row, const QString &name)
 SalesModule::SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                          CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
                          ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
-                         QWidget *parent)
+                         InvoiceService *invoices, QWidget *parent)
     : AguaraWidget(parent), products(products), inventory(inventory), users(users), cash(cash), sales(sales)
     , print(print), customers(customers), returns(returns), promotions(promotions), services(services)
+    , invoices(invoices)
 {
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -879,6 +881,40 @@ void SalesModule::cancelSale()
     entry->setFocus();
 }
 
+bool SalesModule::chooseDocument()
+{
+    draft.invoice = false;
+    const std::optional<CashSession> session = cash->currentSession();
+    if (!invoices || !session)
+        return true;                    // checkout() says what's wrong
+    const QDate today = QDate::currentDate();
+    const std::optional<Timbrado> timbrado = invoices->currentTimbrado(session->registerId, today);
+    if (!timbrado)
+        return true;                    // this register only prints tickets
+    DocumentDialog dialog(customers, users, sales->online(), draft, AguaraInvoice::warning(*timbrado, today), this);
+    if (dialog.exec() != QDialog::Accepted) {
+        entry->setFocus();
+        return false;
+    }
+    if (dialog.invoice()) {
+        draft.invoice = true;
+        draft.customerId = dialog.customerId();
+        draft.customerName = dialog.customerName();
+        draft.customerDocument = dialog.customerDocument();
+        renderSale();
+    }
+    return true;
+}
+
+QString SalesModule::chargedName(const std::optional<SaleRecord> &record)
+{
+    if (!record)
+        return tr("Venta");
+    if (record->invoice.issued())
+        return tr("Factura %1").arg(AguaraInvoice::formatNumber(record->invoice));
+    return tr("Venta %1").arg(AguaraSale::formatNumber(record->registerId, record->number));
+}
+
 void SalesModule::charge()
 {
     if (draft.lines.isEmpty()) {
@@ -896,6 +932,8 @@ void SalesModule::charge()
             complain(tr("El efectivo de la caja no alcanza para entregar Gs. %1.").arg(AguaraMoney::format(handOut)));
             return;
         }
+        if (!chooseDocument())
+            return;
         PayoutDialog payout(-net, handOut, this);
         if (payout.exec() == QDialog::Accepted) {
             const qint64 id = sales->checkout(draft, {});
@@ -907,11 +945,11 @@ void SalesModule::charge()
                 renderSale();
                 lastChange->setText(tr("Entregar: Gs. %1").arg(AguaraMoney::format(handOut)));
                 lastChange->show();
-                const QString number = record ? AguaraSale::formatNumber(record->registerId, record->number) : QString();
+                const QString number = chargedName(record);
                 if (print->finishSale(id))
-                    say(AguaraStyle::Success, tr("Venta %1 registrada.").arg(number));
+                    say(AguaraStyle::Success, tr("%1 registrada.").arg(number));
                 else
-                    say(AguaraStyle::Warning, tr("Venta %1 registrada, sin ticket: %2 Se reimprime en Caja > Ventas de la sesión.")
+                    say(AguaraStyle::Warning, tr("%1 registrada, sin imprimir: %2 Se reimprime en Caja > Ventas de la sesión.")
                                                   .arg(number, print->lastError()));
             }
         }
@@ -919,6 +957,8 @@ void SalesModule::charge()
         entry->setFocus();
         return;
     }
+    if (!chooseDocument())
+        return;
     PaymentDialog dialog(net, sales, users, returns, this);
     if (dialog.exec() == QDialog::Accepted) {
         const qint64 id = sales->checkout(draft, dialog.payments());
@@ -930,12 +970,12 @@ void SalesModule::charge()
             renderSale();
             lastChange->setText(tr("Vuelto: Gs. %1").arg(AguaraMoney::format(dialog.change())));
             lastChange->setVisible(dialog.paidInCash());
-            const QString number = record ? AguaraSale::formatNumber(record->registerId, record->number) : QString();
+            const QString number = chargedName(record);
             // The sale is saved whatever the printer does: say so, and go on
             if (print->finishSale(id))
-                say(AguaraStyle::Success, tr("Venta %1 cobrada.").arg(number));
+                say(AguaraStyle::Success, tr("%1 cobrada.").arg(number));
             else
-                say(AguaraStyle::Warning, tr("Venta %1 cobrada, sin ticket: %2 Se reimprime en Caja > Ventas de la sesión.")
+                say(AguaraStyle::Warning, tr("%1 cobrada, sin imprimir: %2 Se reimprime en Caja > Ventas de la sesión.")
                                               .arg(number, print->lastError()));
         }
     }

@@ -9,6 +9,7 @@
 #include "cashservice.h"
 #include "customerservice.h"
 #include "inventoryservice.h"
+#include "invoiceservice.h"
 #include "messages.h"
 #include "money.h"
 #include "printservice.h"

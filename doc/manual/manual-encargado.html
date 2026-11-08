@@ -8,12 +8,13 @@
 <p>La primera vez que el programa abre con una base nueva, pide crear el administrador. Después, en este orden:</p>
 <ol>
 <li><b>Preferencias &gt; Impresora y comercio:</b> datos del comercio, impresora y prueba de impresión. El nombre del comercio es obligatorio, porque encabeza los tickets.</li>
+<li><b>Preferencias &gt; Facturación</b> (el administrador), si el comercio hace facturas: ver la sección 8.</li>
 <li><b>Usuarios:</b> un usuario para cada persona. No comparta usuarios: la auditoría registra quién hizo qué.</li>
 <li><b>Inventario:</b> cargue o importe los artículos, y sus códigos. También puede crearlos a medida que llegan, con <b>Alta de productos</b>.</li>
 <li><b>Caja &gt; Medios de pago:</b> deje en uso los que acepta el comercio.</li>
 </ol>
 <img src="img/50-printer.png" width="230"/>
-<p class="note">El ticket es un comprobante interno y dice «No válido como factura». No lleva timbrado.</p>
+<p class="note">El ticket es un comprobante interno y dice «No válido como factura». La factura legal necesita un timbrado: ver la sección 8.</p>
 
 <h2 class="page">2. Usuarios y permisos</h2>
 <p>En <b>Usuarios</b>, cada persona tiene uno o más roles, y cada rol tiene permisos y un descuento máximo.</p>
@@ -137,7 +138,27 @@
 <li>Las ventas por día, por hora y por cajero, y el libro de IVA, no cuentan el dinero de terceros: solo los cargos. La planilla de cierre muestra los servicios aparte, y el arqueo incluye todo el efectivo.</li>
 </ul>
 
-<h2>8. Control de la caja</h2>
+<h2 class="page">8. Facturación</h2>
+<p>La caja imprime la factura legal como <b>autoimpresor</b>: el comercio debe tener la autorización de la DNIT (ex SET) y un timbrado para cada punto de expedición. Al cobrar, el cajero pregunta al cliente si quiere ticket o factura. Lo que lleva la factura sigue el Decreto 6539/05 (artículos 19 y 20, según el Decreto 10797/13). <b>Revise con su contador</b> los datos, el texto de la autorización y si debe imprimir el duplicado antes de la primera factura.</p>
+<p>Todo está en <b>Preferencias &gt; Facturación</b>, y solo lo cambia el administrador.</p>
+<h3>Datos del contribuyente</h3>
+<p>La razón social, el nombre de fantasía, el RUC con su dígito verificador, la actividad económica y el domicilio principal, tal como están declarados en el RUC. <b>Autorización</b> es el texto que sale debajo del número, por ejemplo «Autorizado como autoimpresor por la DNIT, solicitud N° …». La casilla del duplicado imprime un segundo papel para el archivo tributario.</p>
+<img src="img/67-facturacion.png" width="340"/>
+<h3>Timbrados</h3>
+<p><b>Agregar</b> carga uno tal como figura en la autorización: el número de 8 cifras, la vigencia, el establecimiento y el punto de expedición (por ejemplo 001-002), los números autorizados y la <b>caja que lo imprime</b>. Cada caja tiene su propio punto. Si la caja está en una sucursal, escriba su dirección. Un timbrado nuevo propone seguir la numeración del anterior.</p>
+<img src="img/68-timbrados.png" width="360"/>
+<ul>
+<li>La lista muestra la próxima factura de cada uno y su estado: <b>En uso</b>, <b>Por terminar</b> (vence en 30 días o le quedan 200 números), <b>Vencido</b> o <b>Sin números</b>. Cargue el siguiente timbrado antes de que llegue a eso: sin timbrado vigente la caja solo hace tickets.</li>
+<li>Una vez que imprimió facturas, solo se puede extender la vigencia, agregar números o cambiar la dirección. Lo demás ya está en papel.</li>
+<li>La numeración no salta ni se repite, también si se corta la conexión: cada caja numera su punto.</li>
+</ul>
+<h3>La factura</h3>
+<p>Lleva arriba los datos del contribuyente, el timbrado con su vigencia y el número; después la fecha, la condición (Contado), el RUC o la cédula y el nombre del cliente, cada artículo con su tasa de IVA, los subtotales exentas, 5 % y 10 %, el total y la liquidación del IVA. Al pie dice <b>ORIGINAL: CLIENTE</b> o <b>DUPLICADO: ARCHIVO TRIBUTARIO</b>. Una reimpresión dice <b>COPIA - No válido para crédito fiscal</b>. En una venta con servicios, la factura lleva solo el cargo; el dinero del proveedor va aparte, debajo.</p>
+<img src="img/66-factura.png" width="200"/>
+<p class="note"><b>Todavía no hace:</b> la nota de crédito fiscal (una devolución de una venta con factura emite la nota de crédito interna), la venta a crédito, ni la factura electrónica. Si la DNIT designa al comercio para la factura electrónica, este sistema no alcanza.</p>
+<p>El reporte <b>Facturas emitidas</b> las lista en orden, también las anuladas, para el contador.</p>
+
+<h2>9. Control de la caja</h2>
 <h3>Cierre con diferencia</h3>
 <p>Si el conteo no coincide, el cajero vuelve a contar o llama a un supervisor. Solo el supervisor ve lo esperado, y debe escribir un motivo. La diferencia queda en la planilla y en los reportes.</p>
 <img src="img/42-difference.png" width="200"/>
@@ -155,19 +176,19 @@
 <p>En <b>Caja &gt; Medios de pago</b> se agregan otros medios y se elige si piden código. Dejar de usar uno pide confirmar, y las ventas anteriores no cambian. Solo el efectivo entra en el arqueo.</p>
 <img src="img/52-methods.png" width="230"/>
 
-<h2 class="page">9. Reportes</h2>
+<h2 class="page">10. Reportes</h2>
 <p>Elija un reporte en la lista, ajuste los filtros y pulse <b>Ver</b>. Todos se imprimen y se exportan a PDF o a CSV para Excel.</p>
 <img src="img/54-reports.png" width="420"/>
 <ul>
 <li><b>Ventas por día</b> coincide con las planillas de cierre.</li>
 <li>Las <b>devoluciones</b> cuentan el día en que ocurrieron, no el de la venta.</li>
 <li>El <b>margen</b> usa el costo del día de cada venta, con IVA en ventas y en costo.</li>
-<li><b>Resumen de IVA</b> y <b>Libro de ventas</b> son internos: contrólelos con su contador.</li>
+<li><b>Resumen de IVA</b> y <b>Libro de ventas</b> son internos: contrólelos con su contador. <b>Facturas emitidas</b> lista cada factura con su número, también las anuladas.</li>
 <li>Un aviso indica si hay ventas sin subir, que todavía no están en los reportes.</li>
 <li>Un PDF o una impresión de miles de filas tarda unos segundos, y el programa espera hasta terminar. Para mirar muchos datos en Excel, CSV es lo más rápido.</li>
 </ul>
 
-<h2 class="page">10. Las dos cajas y el servidor</h2>
+<h2 class="page">11. Las dos cajas y el servidor</h2>
 <p>Los datos están en el servidor PostgreSQL de una de las cajas.</p>
 <ul>
 <li><b>La caja del servidor se enciende primero y se apaga al final.</b> Sin ella, la otra caja no puede entrar.</li>
@@ -179,11 +200,11 @@
 <p>La conexión se cambia en <b>Preferencias &gt; Conexión a los datos</b>, y se aplica al reiniciar. Los datos no se copian de una base a otra.</p>
 <img src="img/49-connection.png" width="220"/>
 
-<h2>11. Copias de seguridad</h2>
+<h2>12. Copias de seguridad</h2>
 <p>La caja del servidor hace una copia diaria con la tarea programada. Esa copia queda en el mismo disco, y si el disco falla se pierde junto con los datos.</p>
 <p class="note"><b>Copie los respaldos cada semana a un pendrive o disco externo</b>, y guárdelo fuera de la caja. Es lo único que protege los datos de un disco roto, un robo o un incendio.</p>
 
-<h2>12. Aplicar un parche</h2>
+<h2>13. Aplicar un parche</h2>
 <ol>
 <li>Fuera del horario de venta, cierre la caja y salga de AguaraPOS en todos los equipos.</li>
 <li>Haga una copia de seguridad.</li>
@@ -192,7 +213,7 @@
 </ol>
 <p>Un parche no toca los datos ni las ventas en cola. Un equipo sin actualizar no entra hasta recibirlo, y sus ventas esperan a salvo.</p>
 
-<h2 class="page">13. Registros de este equipo</h2>
+<h2 class="page">14. Registros de este equipo</h2>
 <p>Cada equipo guarda sus propios registros, siempre, y <b>no salen de ahí</b>. Sirven para averiguar qué pasó. <b>Ayuda &gt; Carpeta de registros</b> los abre.</p>
 <table>
 <tr><th>Archivo</th><th>Qué tiene</th></tr>
@@ -202,7 +223,7 @@
 </table>
 <p>Tras un corte de luz o un cierre forzado, <b>actividad</b> marca <b>programa.cierre_inesperado</b>. Las líneas anteriores muestran qué se estaba haciendo. Quién hizo qué, con sus detalles, está en la pestaña <b>Auditoría</b> de Usuarios.</p>
 
-<h2>14. Telemetría</h2>
+<h2>15. Telemetría</h2>
 <p>Durante la prueba, cada equipo puede enviar a un servidor propio estadísticas de uso, cierres inesperados y reportes de problemas. <b>Está apagada</b> hasta que un administrador la active, equipo por equipo, en <b>Preferencias &gt; Telemetría</b>.</p>
 <img src="img/57-telemetry.png" width="280"/>
 <ul>

@@ -69,6 +69,22 @@ bool SaleOutbox::open()
         m_lastError = QObject::tr("No se pudo preparar la cola de ventas de este equipo.");
         return false;
     }
+    // A queue from before facturas: its sales wait with tickets
+    QStringList columns;
+    if (q.exec(QStringLiteral("PRAGMA table_info(pendientes)"))) {
+        while (q.next())
+            columns << q.value(1).toString();
+    }
+    for (const char *column : { "timbrado_id", "factura" }) {
+        if (columns.contains(QLatin1String(column)))
+            continue;
+        if (!q.exec(QStringLiteral("ALTER TABLE pendientes ADD COLUMN %1 INTEGER NOT NULL DEFAULT 0")
+                        .arg(QLatin1String(column)))) {
+            qCCritical(lcDatabase).noquote() << "Sales queue" << file << ":" << q.lastError().text();
+            m_lastError = QObject::tr("No se pudo preparar la cola de ventas de este equipo.");
+            return false;
+        }
+    }
     m_open = true;
     return true;
 }
@@ -90,7 +106,7 @@ qint64 SaleOutbox::add(const OutboxEntry &e)
 {
     QSqlQuery q(QSqlDatabase::database(m_connectionName, false));
     q.prepare(QStringLiteral("INSERT INTO pendientes (uuid, fecha, usuario, caja_id, sesion_id, numero, impresiones,"
-                             " venta, pagos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+                             " venta, pagos, timbrado_id, factura) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     q.addBindValue(e.uuid);
     q.addBindValue(e.when.toString(Qt::ISODateWithMs));
     q.addBindValue(e.user);
@@ -100,6 +116,8 @@ qint64 SaleOutbox::add(const OutboxEntry &e)
     q.addBindValue(e.printCount);
     q.addBindValue(QString::fromUtf8(SaleJson::fromDraft(e.draft)));
     q.addBindValue(QString::fromUtf8(SaleJson::fromPayments(e.payments)));
+    q.addBindValue(e.timbradoId);
+    q.addBindValue(e.invoiceNumber);
     if (!q.exec()) {
         qCCritical(lcDatabase).noquote() << "Sales queue:" << q.lastError().text();
         m_lastError = QObject::tr("No se pudo guardar la venta en este equipo. No se cobró.");
@@ -111,6 +129,11 @@ qint64 SaleOutbox::add(const OutboxEntry &e)
 bool SaleOutbox::setNumber(qint64 id, qint64 number)
 {
     return run(QStringLiteral("UPDATE pendientes SET numero = ? WHERE id = ?"), { number, id });
+}
+
+bool SaleOutbox::setInvoice(qint64 id, qint64 timbradoId, qint64 number)
+{
+    return run(QStringLiteral("UPDATE pendientes SET timbrado_id = ?, factura = ? WHERE id = ?"), { timbradoId, number, id });
 }
 
 bool SaleOutbox::addPrint(qint64 id)
@@ -132,8 +155,8 @@ QList<OutboxEntry> SaleOutbox::read(const QString &where, const QVariantList &va
 {
     QList<OutboxEntry> result;
     QSqlQuery q(QSqlDatabase::database(m_connectionName, false));
-    q.prepare(QStringLiteral("SELECT id, uuid, fecha, usuario, caja_id, sesion_id, numero, impresiones, venta, pagos, error"
-                             " FROM pendientes ") + where);
+    q.prepare(QStringLiteral("SELECT id, uuid, fecha, usuario, caja_id, sesion_id, numero, impresiones, venta, pagos, error,"
+                             " timbrado_id, factura FROM pendientes ") + where);
     for (const QVariant &value : values)
         q.addBindValue(value);
     if (!q.exec()) {
@@ -153,6 +176,8 @@ QList<OutboxEntry> SaleOutbox::read(const QString &where, const QVariantList &va
         e.draft = SaleJson::toDraft(q.value(8).toString().toUtf8());
         e.payments = SaleJson::toPayments(q.value(9).toString().toUtf8());
         e.error = q.value(10).toString();
+        e.timbradoId = q.value(11).toLongLong();
+        e.invoiceNumber = q.value(12).toLongLong();
         result << e;
     }
     return result;
@@ -182,6 +207,14 @@ qint64 SaleOutbox::lastNumber(qint64 registerId) const
     QSqlQuery q(QSqlDatabase::database(m_connectionName, false));
     q.prepare(QStringLiteral("SELECT COALESCE(MAX(numero), 0) FROM pendientes WHERE caja_id = ?"));
     q.addBindValue(registerId);
+    return q.exec() && q.next() ? q.value(0).toLongLong() : 0;
+}
+
+qint64 SaleOutbox::lastInvoice(qint64 timbradoId) const
+{
+    QSqlQuery q(QSqlDatabase::database(m_connectionName, false));
+    q.prepare(QStringLiteral("SELECT COALESCE(MAX(factura), 0) FROM pendientes WHERE timbrado_id = ?"));
+    q.addBindValue(timbradoId);
     return q.exec() && q.next() ? q.value(0).toLongLong() : 0;
 }
 
@@ -226,6 +259,8 @@ QByteArray SaleJson::fromDraft(const SaleDraft &draft)
     root[QStringLiteral("customerId")] = QString::number(draft.customerId);
     root[QStringLiteral("customerName")] = draft.customerName;
     root[QStringLiteral("customerDocument")] = draft.customerDocument;
+    if (draft.invoice)
+        root[QStringLiteral("invoice")] = true;
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
@@ -237,6 +272,7 @@ SaleDraft SaleJson::toDraft(const QByteArray &json)
     draft.customerId = root.value(QStringLiteral("customerId")).toString().toLongLong();
     draft.customerName = root.value(QStringLiteral("customerName")).toString();
     draft.customerDocument = root.value(QStringLiteral("customerDocument")).toString();
+    draft.invoice = root.value(QStringLiteral("invoice")).toBool();
     for (const QJsonValue &value : root.value(QStringLiteral("lines")).toArray()) {
         const QJsonObject o = value.toObject();
         SaleLine l;

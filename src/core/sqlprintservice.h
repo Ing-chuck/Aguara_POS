@@ -36,8 +36,18 @@ public:
     /// To a Windows printer, in RAW mode: the default RawSender.
     static bool sendToWindowsQueue(const QString &printer, const QByteArray &data, QString *error);
 
-    /// What a sale's ticket says.
+    /// Which paper of a factura.
+    enum class InvoiceCopy {
+        Original,   ///< for the customer
+        Archive,    ///< the copy for the store's tax archive, printed with it
+        Reprint     ///< any later one: not valid for tax credit
+    };
+
+    /// What a sale's ticket says. A sale with a factura: its original, or
+    /// its reprint once it was printed.
     Receipt saleReceipt(const SaleRecord &sale);
+    /// What a factura says (Decree 6539/05, articles 19 and 20).
+    Receipt invoiceReceipt(const SaleRecord &sale, InvoiceCopy copy);
     /// What a return's ticket says.
     Receipt returnReceipt(const ReturnRecord &record);
     /// The HTML of `receipt`, for QPrinter.

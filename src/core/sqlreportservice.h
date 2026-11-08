@@ -86,6 +86,7 @@ private:
     bool adjustments(const ReportFilter &f, ReportResult *r);
     bool vatSummary(const ReportFilter &f, ReportResult *r);
     bool salesBook(const ReportFilter &f, ReportResult *r);
+    bool invoicesIssued(const ReportFilter &f, ReportResult *r);
     bool auditLog(const ReportFilter &f, ReportResult *r);
 
     ConnectionMonitor *m_monitor;
