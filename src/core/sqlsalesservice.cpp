@@ -7,7 +7,9 @@
 #include "sqlinvoiceservice.h"
 #include "sqlproductservice.h"
 #include "stockledger.h"
+#include "accountledger.h"
 
+#include <customerservice.h>
 #include <inventoryservice.h>
 #include <servicecatalog.h>
 #include <userservice.h>
@@ -179,11 +181,46 @@ qint64 SqlSalesService::nextNumber(qint64 registerId)
 
 /// That each method can be used today. Only at the moment of charging: a sale
 /// in the queue was already paid, whatever happens to the method.
-bool SqlSalesService::checkMethods(const QList<SalePayment> &payments) const
+bool SqlSalesService::checkMethods(const SaleDraft &draft, const QList<SalePayment> &payments) const
 {
     const QList<PaymentMethodInfo> methods = paymentMethods(true);
+    Money onAccount = 0;
     for (const SalePayment &p : payments) {
-        if (p.method == QLatin1String(PaymentMethod::Cash))
+        if (p.method == QLatin1String(PaymentMethod::Account))
+            onAccount += p.amount;
+    }
+    if (onAccount > 0) {
+        if (!online()) {
+            m_lastError = tr("Sin conexión no se vende a cuenta: no se ve el saldo del cliente.");
+            return false;
+        }
+        if (draft.customerId <= 0) {
+            m_lastError = tr("Para vender a cuenta, elija el cliente (F8).");
+            return false;
+        }
+        QSqlQuery q(db());
+        q.prepare(QStringLiteral("SELECT credito, limite_credito, saldo, nombre FROM clientes WHERE id = ?"));
+        q.addBindValue(draft.customerId);
+        if (!exec(q))
+            return false;
+        if (!q.next()) {
+            m_lastError = tr("El cliente no existe.");
+            return false;
+        }
+        Customer c;
+        c.credit = q.value(0).toInt() != 0;
+        c.creditLimit = q.value(1).toLongLong();
+        c.balance = q.value(2).toLongLong();
+        if (onAccount > AguaraCustomer::available(c)) {
+            m_lastError = AguaraCustomer::available(c) > 0
+                ? tr("%1 tiene Gs. %2 disponibles en su cuenta.").arg(q.value(3).toString(),
+                                                                       AguaraMoney::format(AguaraCustomer::available(c)))
+                : tr("%1 no tiene crédito disponible en su cuenta.").arg(q.value(3).toString());
+            return false;
+        }
+    }
+    for (const SalePayment &p : payments) {
+        if (p.method == QLatin1String(PaymentMethod::Cash) || p.method == QLatin1String(PaymentMethod::Account))
             continue;
         bool needsCode = true;
         if (p.method == QLatin1String(PaymentMethod::CreditNote)) {
@@ -272,6 +309,7 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
                              QList<SalePayment> *settled) const
 {
     Money electronic = 0;
+    Money cards = 0;                    // what can pay a withdrawal: not the account, not a credit note
     std::optional<SalePayment> cash;
     QSet<QString> references;
     for (SalePayment p : payments) {
@@ -287,7 +325,10 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
             cash = p;
             continue;
         }
-        p.reference = AguaraSale::normalizeReference(p.reference);
+        p.reference = p.method == QLatin1String(PaymentMethod::Account) ? QString()
+                                                                        : AguaraSale::normalizeReference(p.reference);
+        if (p.method != QLatin1String(PaymentMethod::Account) && p.method != QLatin1String(PaymentMethod::CreditNote))
+            cards += p.amount;
         if (!p.reference.isEmpty() && references.contains(p.reference)) {
             m_lastError = tr("El comprobante %1 está dos veces en esta venta.").arg(p.reference);
             return false;
@@ -297,17 +338,25 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
         electronic += p.amount;
         settled->append(p);
     }
-    if (electronic > 0 && totals->net <= 0) {
+    // A withdrawal is charged to the card on top of the sale, and comes back in cash
+    const Money withdrawals = totals->withdrawals;
+    const Money owed = totals->net + withdrawals;
+    if (withdrawals > 0 && cards < withdrawals) {
+        m_lastError = tr("La extracción de Gs. %1 se cobra con tarjeta: cargue el comprobante.")
+                          .arg(AguaraMoney::format(withdrawals));
+        return false;
+    }
+    if (electronic > 0 && owed <= 0) {
         m_lastError = tr("La venta entrega dinero al cliente: se paga en efectivo.");
         return false;
     }
-    if (electronic > qMax<Money>(totals->net, 0)) {
+    if (electronic > qMax<Money>(owed, 0)) {
         m_lastError = tr("Los pagos superan el total de Gs. %1, y tarjetas y transferencias no dan vuelto.")
-                          .arg(AguaraMoney::format(totals->net));
+                          .arg(AguaraMoney::format(owed));
         return false;
     }
 
-    const Money due = AguaraSale::cashDue(totals->net, electronic);
+    const Money due = AguaraSale::cashDue(owed, electronic);
     const Money tendered = cash ? cash->amount : 0;
     if (tendered < due) {
         m_lastError = tr("Falta dinero: quedan Gs. %1 por pagar en efectivo.").arg(AguaraMoney::format(due));
@@ -317,17 +366,17 @@ bool SqlSalesService::settle(const QList<SalePayment> &payments, SaleTotals *tot
         m_lastError = tr("No queda nada por pagar en efectivo.");
         return false;
     }
-    if (!cash && due < 0) {             // services paid out: the money handed over is the change
+    if (!cash && (due < 0 || withdrawals > 0)) {    // the money handed over is the change
         SalePayment out;
         out.method = QString::fromLatin1(PaymentMethod::Cash);
         cash = out;
     }
     if (cash) {
-        cash->change = tendered - due;
+        cash->change = tendered - due + withdrawals;
         cash->reference.clear();
         settled->append(*cash);
     }
-    totals->total = electronic + due;
+    totals->total = electronic + due - withdrawals;
     totals->rounding = totals->total - totals->net;
     return true;
 }
@@ -347,7 +396,7 @@ qint64 SqlSalesService::checkout(const SaleDraft &draft, const QList<SalePayment
     SaleTotals totals = AguaraSale::totals(draft);
     if (!validate(draft, totals))
         return 0;
-    if (!checkMethods(payments))
+    if (!checkMethods(draft, payments))
         return 0;
     QList<SalePayment> settled;
     if (!settle(payments, &totals, &settled))
@@ -658,7 +707,8 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
             QSqlQuery line(db());
             line.prepare(QStringLiteral(
                 "INSERT INTO ventas_servicios (venta_id, linea, servicio_id, servicio, tipo, pago_al_cliente, monto,"
-                " cargo, cargo_iva_tasa, cargo_iva, comision, datos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+                " cargo, cargo_iva_tasa, cargo_iva, comision, datos, cuenta_id, extraccion)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
             line.addBindValue(id);
             line.addBindValue(++position);
             line.addBindValue(service.serviceId);
@@ -671,9 +721,21 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
             line.addBindValue(item.vat);
             line.addBindValue(service.commission);
             line.addBindValue(QString::fromUtf8(SaleJson::fromServiceData(service.data)));
+            line.addBindValue(service.accountId > 0 ? QVariant(service.accountId) : QVariant(QVariant::LongLong));
+            line.addBindValue(service.withdrawal ? 1 : 0);
             if (!exec(line)) {
                 rollback();
                 return failure(generation);
+            }
+            if (service.accountId > 0 && service.balanceChange() != 0) {
+                AccountLedger accounts(m_monitor, m_connectionName, &m_lastError, m_users);
+                AccountLedger::Links links;
+                links.saleId = id;
+                if (!accounts.provider(service.accountId, ProviderMovementType::Sale, service.balanceChange(), 0,
+                                       AguaraService::lineDescription(service), links)) {
+                    rollback();
+                    return failure(generation);
+                }
             }
             continue;
         }
@@ -721,6 +783,21 @@ SqlSalesService::Push SqlSalesService::push(const OutboxEntry &entry, qint64 *sa
         if (!exec(payment)) {
             rollback();
             return failure(generation);
+        }
+        if (p.method == QLatin1String(PaymentMethod::Account)) {
+            if (entry.draft.customerId <= 0) {
+                m_lastError = tr("Para vender a cuenta, elija el cliente (F8).");
+                rollback();
+                return Push::Refused;
+            }
+            AccountLedger accounts(m_monitor, m_connectionName, &m_lastError, m_users);
+            AccountLedger::Links links;
+            links.saleId = id;
+            if (!accounts.customer(entry.draft.customerId, CustomerMovementType::Sale, p.amount, QString(), links)) {
+                rollback();
+                return failure(generation);
+            }
+            continue;
         }
         if (p.method != QLatin1String(PaymentMethod::CreditNote))
             continue;
@@ -943,7 +1020,7 @@ std::optional<SaleRecord> SqlSalesService::sale(qint64 id) const
     QSqlQuery services(db());
     services.prepare(QStringLiteral(
         "SELECT linea, servicio_id, servicio, tipo, pago_al_cliente, monto, cargo, cargo_iva_tasa, cargo_iva, comision,"
-        " datos FROM ventas_servicios WHERE venta_id = ?"));
+        " datos, cuenta_id, extraccion FROM ventas_servicios WHERE venta_id = ?"));
     services.addBindValue(id);
     if (!exec(services))
         return std::nullopt;
@@ -959,6 +1036,10 @@ std::optional<SaleRecord> SqlSalesService::sale(qint64 id) const
         s.feeVatRate = services.value(7).toInt();
         s.commission = services.value(9).toLongLong();
         s.data = SaleJson::toServiceData(services.value(10).toString().toUtf8());
+        s.accountId = services.value(11).toLongLong();
+        s.withdrawal = services.value(12).toInt() != 0;
+        if (s.withdrawal)
+            record.totals.withdrawals += s.amount;
         item.description = AguaraService::lineDescription(s);
         item.quantity = AguaraQuantity::One;
         item.gross = item.net = item.unitPrice = s.signedAmount() + s.fee;
@@ -1045,7 +1126,26 @@ bool SqlSalesService::voidSale(qint64 id, const QString &reason)
         rollback();
         return false;
     }
+    AccountLedger accounts(m_monitor, m_connectionName, &m_lastError, m_users);
+    AccountLedger::Links links;
+    links.saleId = id;
+    for (const SaleItem &item : record->totals.items) {
+        const ServiceCharge &s = item.service;
+        if (item.isService() && s.accountId > 0 && s.balanceChange() != 0
+            && !accounts.provider(s.accountId, ProviderMovementType::Void, -s.balanceChange(), 0,
+                                  tr("Anulación: %1").arg(reason.trimmed()), links)) {
+            rollback();
+            return false;
+        }
+    }
     for (const SalePayment &p : record->payments) {
+        if (p.method == QLatin1String(PaymentMethod::Account)) {
+            if (!accounts.customer(record->customerId, CustomerMovementType::Void, -p.amount, reason.trimmed(), links)) {
+                rollback();
+                return false;
+            }
+            continue;
+        }
         if (p.method != QLatin1String(PaymentMethod::CreditNote))
             continue;
         QSqlQuery note(db());

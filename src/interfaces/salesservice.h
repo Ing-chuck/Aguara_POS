@@ -24,6 +24,9 @@ constexpr const char *Transfer = "transferencia";
 constexpr const char *Qr       = "qr";
 /// Store credit from a return (ReturnService): its code is the note's number.
 constexpr const char *CreditNote = "nota_credito";
+/// The sale goes on the customer's account (CustomerService): up to what the
+/// customer has available. Needs the sale's customer and a connection.
+constexpr const char *Account    = "cuenta_corriente";
 }
 
 /// A way of paying besides cash, which is always there. All of them are
@@ -55,14 +58,24 @@ struct ServiceCharge {
     QString name;                   ///< as on the day of the sale
     QString category;               ///< "Recargas", "Pagos", "Giros"
     bool    payout = false;         ///< the store gives `amount` to the customer
+    /// A cash withdrawal with a card: the customer's card pays `amount` and
+    /// the store hands it over in cash. Nobody else's money: only the fee is in
+    /// the sale, and `amount` is in SaleTotals::withdrawals.
+    bool    withdrawal = false;
     Money   amount = 0;             ///< always positive: `payout` says which way
     Money   fee = 0;                ///< what the customer pays the store for it
     int     feeVatRate = 10;
     MilliMoney commission = 0;      ///< what the provider owes the store
+    /// The provider's balance it moves (ServiceCatalog::accounts()): 0, none.
+    qint64  accountId = 0;
     QList<ServiceDatum> data;
 
-    /// What it adds to the sale: the fee, plus the amount or minus it.
-    Money signedAmount() const { return payout ? -amount : amount; }
+    /// What it adds to the sale: the fee, plus the amount or minus it. A
+    /// withdrawal adds only its fee.
+    Money signedAmount() const { return withdrawal ? 0 : payout ? -amount : amount; }
+    /// What it does to the provider's balance: a top-up or a bill uses it, a
+    /// giro paid out gives it back.
+    Money balanceChange() const { return withdrawal ? 0 : payout ? amount : -amount; }
 };
 
 /// A line of the sale being rung up.
@@ -162,6 +175,9 @@ struct SaleTotals {
     Money services = 0;
     /// Of the items: what the providers owe the store. Not in the sale's money.
     MilliMoney commission = 0;
+    /// Cash withdrawals with a card: paid by card on top of `total`, and
+    /// handed over in cash. Saved as part of the cash payment's change.
+    Money withdrawals = 0;
 };
 
 struct SalePayment {
@@ -273,7 +289,11 @@ public:
     /// in cash, the only part that rounds (see cashDue()). No payments at all
     /// is right only if nothing is owed. A sale below zero (services paid out)
     /// takes no cards: its cash payment is saved with the money handed out as
-    /// change. Everything is saved in one transaction:
+    /// change. A sale with cash withdrawals (SaleTotals::withdrawals) takes
+    /// cards for that much more than its total, at least the withdrawals in
+    /// cards or transfers, and its cash payment's change includes them.
+    /// The account (PaymentMethod::Account) needs the sale's customer with
+    /// that much available. Everything is saved in one transaction:
     /// the sale, its lines, the payments, the stock movements and the number.
     /// Returns the sale's id, or 0 if it wasn't charged.
     ///

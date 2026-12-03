@@ -11,6 +11,7 @@
 #include "inventoryservice.h"
 #include "invoiceservice.h"
 #include "messages.h"
+#include "meterservice.h"
 #include "money.h"
 #include "printservice.h"
 #include "productservice.h"

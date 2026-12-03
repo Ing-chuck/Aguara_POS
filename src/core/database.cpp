@@ -1192,5 +1192,124 @@ QList<Migration> coreMigrations()
     v13.sqlite = invoicesSchema(false);
     v13.postgresql = invoicesSchema(true);
 
-    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13 };
+    // What the store's daily spreadsheet kept by hand:
+    //  - the balance of each provider line or account, as a ledger like the
+    //    stock: `saldo` is always the sum of its movements;
+    //  - customer accounts (fiado and deposits), the same way;
+    //  - cash moved between registers, expense categories, cash withdrawals with
+    //    a card, and the copier counters.
+    const auto controlsSchema = [](bool postgres) {
+        const QString id = postgres ? QStringLiteral("BIGSERIAL PRIMARY KEY") : QStringLiteral("INTEGER PRIMARY KEY AUTOINCREMENT");
+        const QString big = postgres ? QStringLiteral("BIGINT") : QStringLiteral("INTEGER");
+        const QString time = postgres ? QStringLiteral("TIMESTAMPTZ") : QStringLiteral("TEXT");
+        const QString now = postgres ? QStringLiteral("now()")
+                                     : QStringLiteral("(strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))");
+        const QStringList statements = {
+            QStringLiteral(
+                "CREATE TABLE categorias_gasto ("
+                " id     $ID,"
+                " nombre TEXT    NOT NULL UNIQUE,"
+                " activo INTEGER NOT NULL DEFAULT 1)"),
+            QStringLiteral(
+                "INSERT INTO categorias_gasto (nombre) VALUES ('Alquiler'), ('Luz (ANDE)'), ('Agua'),"
+                " ('Internet y teléfono'), ('Sueldos'), ('Mercadería y proveedores'), ('Impuestos'),"
+                " ('Mantenimiento y limpieza'), ('Retiro del dueño'), ('Otros gastos')"),
+            QStringLiteral(
+                "CREATE TABLE proveedor_cuentas ("
+                " id        $ID,"
+                " nombre    TEXT    NOT NULL UNIQUE,"
+                " proveedor TEXT    NOT NULL DEFAULT '',"
+                " caja_id   $BIG    REFERENCES cajas(id),"
+                " minimo    $BIG    NOT NULL DEFAULT 0,"
+                " saldo     $BIG    NOT NULL DEFAULT 0,"
+                " notas     TEXT    NOT NULL DEFAULT '',"
+                " activo    INTEGER NOT NULL DEFAULT 1)"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN categoria TEXT"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN medio TEXT NOT NULL DEFAULT 'efectivo'"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN referencia TEXT"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN cliente_id $BIG REFERENCES clientes(id)"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN cuenta_id $BIG REFERENCES proveedor_cuentas(id)"),
+            QStringLiteral("ALTER TABLE caja_movimientos ADD COLUMN contraparte_id $BIG"),
+            QStringLiteral(
+                "CREATE TABLE proveedor_movimientos ("
+                " id                 $ID,"
+                " cuenta_id          $BIG NOT NULL REFERENCES proveedor_cuentas(id),"
+                " fecha              $TIME NOT NULL DEFAULT $NOW,"
+                " tipo               TEXT NOT NULL,"
+                " monto              $BIG NOT NULL,"
+                " saldo              $BIG NOT NULL,"
+                " pagado             $BIG NOT NULL DEFAULT 0,"
+                " venta_id           $BIG REFERENCES ventas(id),"
+                " caja_movimiento_id $BIG REFERENCES caja_movimientos(id),"
+                " usuario            TEXT,"
+                " nota               TEXT NOT NULL DEFAULT '')"),
+            QStringLiteral("CREATE INDEX proveedor_movimientos_cuenta ON proveedor_movimientos (cuenta_id, id)"),
+            QStringLiteral(
+                "CREATE TABLE proveedor_controles ("
+                " id        $ID,"
+                " cuenta_id $BIG NOT NULL REFERENCES proveedor_cuentas(id),"
+                " fecha     $TIME NOT NULL DEFAULT $NOW,"
+                " sesion_id $BIG REFERENCES sesiones_caja(id),"
+                " sistema   $BIG NOT NULL,"
+                " informado $BIG NOT NULL,"
+                " usuario   TEXT)"),
+            QStringLiteral("CREATE INDEX proveedor_controles_cuenta ON proveedor_controles (cuenta_id, id)"),
+            QStringLiteral("ALTER TABLE servicios ADD COLUMN cuenta_id $BIG REFERENCES proveedor_cuentas(id)"),
+            QStringLiteral("ALTER TABLE servicios ADD COLUMN extraccion INTEGER NOT NULL DEFAULT 0"),
+            QStringLiteral("ALTER TABLE ventas_servicios ADD COLUMN cuenta_id $BIG REFERENCES proveedor_cuentas(id)"),
+            QStringLiteral("ALTER TABLE ventas_servicios ADD COLUMN extraccion INTEGER NOT NULL DEFAULT 0"),
+            QStringLiteral("ALTER TABLE clientes ADD COLUMN credito INTEGER NOT NULL DEFAULT 0"),
+            QStringLiteral("ALTER TABLE clientes ADD COLUMN limite_credito $BIG NOT NULL DEFAULT 0"),
+            QStringLiteral("ALTER TABLE clientes ADD COLUMN saldo $BIG NOT NULL DEFAULT 0"),
+            QStringLiteral(
+                "CREATE TABLE cliente_movimientos ("
+                " id                 $ID,"
+                " cliente_id         $BIG NOT NULL REFERENCES clientes(id),"
+                " fecha              $TIME NOT NULL DEFAULT $NOW,"
+                " tipo               TEXT NOT NULL,"
+                " monto              $BIG NOT NULL,"                        // > 0: the customer owes more
+                " saldo              $BIG NOT NULL,"
+                " venta_id           $BIG REFERENCES ventas(id),"
+                " devolucion_id      $BIG REFERENCES devoluciones(id),"
+                " caja_movimiento_id $BIG REFERENCES caja_movimientos(id),"
+                " usuario            TEXT,"
+                " nota               TEXT NOT NULL DEFAULT '')"),
+            QStringLiteral("CREATE INDEX cliente_movimientos_cliente ON cliente_movimientos (cliente_id, id)"),
+            QStringLiteral(
+                "CREATE TABLE contadores ("
+                " id      $ID,"
+                " nombre  TEXT    NOT NULL UNIQUE,"
+                " caja_id $BIG    REFERENCES cajas(id),"
+                " activo  INTEGER NOT NULL DEFAULT 1)"),
+            QStringLiteral(
+                "CREATE TABLE contador_productos ("
+                " contador_id     $BIG NOT NULL REFERENCES contadores(id),"
+                " producto_codigo TEXT NOT NULL REFERENCES productos(codigo) ON UPDATE CASCADE,"
+                " PRIMARY KEY (contador_id, producto_codigo))"),
+            QStringLiteral(
+                "CREATE TABLE contador_lecturas ("
+                " id          $ID,"
+                " contador_id $BIG NOT NULL REFERENCES contadores(id),"
+                " fecha       $TIME NOT NULL DEFAULT $NOW,"
+                " valor       $BIG NOT NULL,"
+                " propias     $BIG NOT NULL DEFAULT 0,"
+                " sesion_id   $BIG REFERENCES sesiones_caja(id),"
+                " usuario     TEXT,"
+                " nota        TEXT NOT NULL DEFAULT '')"),
+            QStringLiteral("CREATE INDEX contador_lecturas_contador ON contador_lecturas (contador_id, id)"),
+        };
+        QStringList result;
+        for (QString sql : statements)
+            result << sql.replace(QLatin1String("$ID"), id).replace(QLatin1String("$BIG"), big)
+                         .replace(QLatin1String("$TIME"), time).replace(QLatin1String("$NOW"), now);
+        return result;
+    };
+
+    Migration v14;
+    v14.version = 14;
+    v14.description = QStringLiteral("provider balances, customer accounts, transfers, expense categories, counters");
+    v14.sqlite = controlsSchema(false);
+    v14.postgresql = controlsSchema(true);
+
+    return { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14 };
 }

@@ -60,6 +60,8 @@
 <p>Un servicio va en la misma venta que los artículos y se cobra junto. No lleva descuento. <b>F2</b> sobre la línea vuelve a abrir su formulario para corregirlo, y <b>Supr</b> lo quita.</p>
 <p class="note"><b>Giros que recibe el cliente:</b> la línea dice <b>entrega</b> y resta. Si lo que se entrega supera lo que compra, el total dice <b>A ENTREGAR</b>: <b>F12</b> muestra cuánto efectivo darle, y se confirma con <b>Entregado</b>. Si en la caja no hay suficiente efectivo, el programa no lo deja hacer.</p>
 <img src="img/62-payout.png" width="170"/>
+<p class="note"><b>Extracción con tarjeta:</b> el cliente pasa la tarjeta y se lleva efectivo. Agréguela con <b>F9</b> como cualquier servicio y escriba el monto a extraer. Al cobrar, primero cobre con tarjeta el monto y el cargo (<b>F2</b>, <b>F3</b>...) y después entregue el efectivo que indica la pantalla. Sin el comprobante de la tarjeta no se puede cobrar.</p>
+<img src="img/74-extraccion.png" width="190"/>
 
 <h3>Atender a otro cliente</h3>
 <p><b>F6</b> guarda la venta en espera y deja la pantalla libre. <b>F7</b> la recupera, incluso después de cerrar el programa.</p>
@@ -115,18 +117,35 @@
 <h3>Nota de crédito</h3>
 <p>Es un vale por una devolución. Use la tecla de <b>Nota de crédito</b>, escriba su número, por ejemplo <b>NC-000012</b>, y el programa toma su saldo. Lo que falte se paga de otra forma.</p>
 
+<h3>A cuenta corriente</h3>
+<p>Si el cliente compra a cuenta, elíjalo con <b>F8</b> antes de cobrar. En el cobro aparece la tecla <b>Cuenta corriente</b>: propone lo que falta, hasta el crédito disponible del cliente. Lo que no alcance se paga de otra forma. También usa la seña que el cliente dejó antes. Sin conexión no se vende a cuenta.</p>
+
 <h2>4. Durante el día</h2>
 <p>El botón <b>Caja</b>, arriba a la derecha, tiene todo lo demás. Varias opciones piden un supervisor.</p>
 <table>
 <tr><th>Opción</th><th>Para qué sirve</th><th>Quién</th></tr>
 <tr><td>Ventas de la sesión</td><td>Ver las ventas, reimprimir, guardar en PDF y anular</td><td>Anular y copias: supervisor</td></tr>
-<tr><td>Movimiento de caja</td><td>Ingresos, gastos y retiros de efectivo</td><td>Supervisor</td></tr>
+<tr><td>Movimiento de caja</td><td>Ingresos, gastos y retiros de efectivo. Un gasto lleva su categoría</td><td>Supervisor</td></tr>
+<tr><td>Transferir a otra caja</td><td>Pasar efectivo a otra caja abierta: cambio, préstamo, fondo</td><td>Supervisor</td></tr>
+<tr><td>Pago a proveedor</td><td>Pagar con efectivo de la caja el saldo de una línea, o lo cobrado para un proveedor</td><td>Supervisor</td></tr>
+<tr><td>Cobro de cuenta corriente o seña</td><td>El cliente paga lo que debe o deja una seña, con su recibo</td><td>Cajero</td></tr>
+<tr><td>Saldos y contadores</td><td>Anotar lo que muestran las líneas y las fotocopiadoras de esta caja</td><td>Cajero</td></tr>
 <tr><td>Devolución</td><td>Devolver una venta anterior, entera o en parte</td><td>Supervisor</td></tr>
 <tr><td>Abrir cajón</td><td>Abrir el cajón sin una venta</td><td>Supervisor</td></tr>
 <tr><td>Ventas por subir</td><td>Ver las ventas que esperan al servidor</td><td>Cajero</td></tr>
 </table>
 <p>Cuando el programa pide un supervisor, esa persona escribe su usuario y su contraseña en su caja. Todo queda registrado.</p>
 <img src="img/18-supervisor.png" width="200"/>
+
+<h3>Gastos, transferencias y pagos</h3>
+<p>Un <b>gasto</b> (egreso) pide la categoría: luz, agua, alquiler, mercadería... Así el encargado ve en qué se fue el dinero.</p>
+<img src="img/72-gasto-categoria.png" width="190"/>
+<p><b>Transferir a otra caja</b> saca el efectivo de esta caja y lo pone en la otra, las dos a la vez. La otra caja tiene que estar abierta. Entregue el dinero en mano.</p>
+<img src="img/69-transferencia.png" width="190"/>
+<p><b>Pago a proveedor</b> es para comprar saldo de una línea, por ejemplo al vendedor de Tigo, o para pagar lo cobrado para un proveedor. Escriba lo que paga y lo que se acredita en el saldo: si el proveedor vende con descuento, se acredita más de lo que se paga.</p>
+<img src="img/70-pago-proveedor.png" width="200"/>
+<p><b>Cobro de cuenta corriente o seña:</b> elija el cliente, el medio y el monto. Si paga más de lo que debe, queda a su favor como seña. Sale un recibo para el cliente.</p>
+<img src="img/71-cobro-cuenta.png" width="210"/>
 
 <h3>Anular o devolver</h3>
 <p class="note">Un servicio no se devuelve. Si se anula la venta, el servicio sale de la caja, pero la recarga o el pago se revierte aparte, con el proveedor, si se puede.</p>
@@ -151,6 +170,8 @@
 <p>El conteo es a ciegas: el programa no muestra cuánto debería haber. Si coincide, la caja se cierra y puede imprimir la planilla. Si no coincide, solo dice que no coincide.</p>
 <img src="img/41-mismatch.png" width="240"/>
 <p>Vuelva a contar. Si sigue sin coincidir, un supervisor puede cerrar con la diferencia, escribiendo el motivo.</p>
+<p>Si la caja tiene líneas de proveedores o fotocopiadoras asignadas, después del conteo pide <b>Saldos y contadores</b>: anote el saldo que muestra cada teléfono o sistema, el contador de cada máquina y las copias propias o fallidas. Las diferencias salen en la planilla de cierre.</p>
+<img src="img/73-saldos-cierre.png" width="230"/>
 <p class="note">La caja no cierra mientras haya ventas sin subir. Espere a que vuelva la conexión.</p>
 
 <h2>7. Bloquear y salir</h2>
@@ -167,6 +188,10 @@
 <tr><td>«Venta cobrada, sin imprimir»</td><td>La venta está guardada. Revise papel y encendido, y reimprima en <b>Caja &gt; Ventas de la sesión</b>. Sale como original, sin marca de copia.</td></tr>
 <tr><td>«Factura cobrada, sin imprimir»</td><td>La factura está guardada con su número. Reimprímala en <b>Caja &gt; Ventas de la sesión</b> y entréguela al cliente. Si ya había salido, la copia dice «No válido para crédito fiscal».</td></tr>
 <tr><td>«Esta caja no tiene un timbrado vigente»</td><td>El timbrado venció o se terminaron sus números. Haga un ticket y avise al encargado.</td></tr>
+<tr><td>«Saldo bajo el mínimo, hay que cargar»</td><td>La línea de ese proveedor tiene poco saldo. Avise al encargado para comprar más.</td></tr>
+<tr><td>«No tiene crédito disponible en su cuenta»</td><td>El cliente llegó a su límite. Cobre de otra forma, o que pague primero lo que debe.</td></tr>
+<tr><td>«La extracción se cobra con tarjeta»</td><td>Cargue primero el comprobante de la tarjeta, por el monto de la extracción y el cargo.</td></tr>
+<tr><td>«El efectivo de la caja no alcanza»</td><td>No hay suficiente para entregar, transferir o pagar. Avise al encargado.</td></tr>
 <tr><td>«Hay una caja sin cerrar»</td><td>Quedó abierta de otro día. Un supervisor debe cerrarla antes de vender.</td></tr>
 <tr><td>Un artículo sin stock</td><td>Se vende igual, con aviso. Avise al encargado.</td></tr>
 <tr><td>«Eso parece un código de barras»</td><td>El lector escribió en el campo de efectivo. Escriba el monto a mano. Si le pasa al teclear muy rápido, escríbalo de nuevo.</td></tr>

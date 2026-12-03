@@ -38,15 +38,19 @@ class CashMovementDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit CashMovementDialog(QWidget *parent);
+    CashMovementDialog(const QList<ExpenseCategory> &categories, QWidget *parent);
     const char *type() const;
     Money amount() const { return value; }
     QString reason() const;
+    /// Of an expense; empty for the rest.
+    QString category() const;
     void accept() override;
 
 private:
     QLabel *error;
     QComboBox *kind;
+    QComboBox *group;
+    QLabel *groupLabel;
     QLineEdit *amountEdit;
     QLineEdit *reasonEdit;
     Money value = 0;

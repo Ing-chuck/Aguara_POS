@@ -116,7 +116,7 @@ bool CountDialog::eventFilter(QObject *watched, QEvent *event)
 
 // --- CashMovementDialog ------------------------------------------------------
 
-CashMovementDialog::CashMovementDialog(QWidget *parent)
+CashMovementDialog::CashMovementDialog(const QList<ExpenseCategory> &categories, QWidget *parent)
     : QDialog(parent)
 {
     QVBoxLayout *layout = dialogHeader(this, tr("Movimiento de caja"), tr("Dinero que entra o sale del cajón sin ser una venta."));
@@ -128,12 +128,19 @@ CashMovementDialog::CashMovementDialog(QWidget *parent)
     kind->addItem(tr("Retiro parcial (al cofre)"));
     kind->addItem(tr("Egreso (pago a proveedor, gasto)"));
     kind->addItem(tr("Ingreso (cambio, reposición)"));
+    group = new QComboBox;
+    group->setObjectName(QStringLiteral("movementCategory"));
+    group->addItem(tr("Elija la categoría"));
+    for (const ExpenseCategory &c : categories)
+        group->addItem(c.name);
+    groupLabel = new QLabel(AguaraForm::required(tr("Categoría:")));
     amountEdit = new QLineEdit;
     amountEdit->setObjectName(QStringLiteral("movementAmount"));
     amountEdit->setAlignment(Qt::AlignRight);
     reasonEdit = new QLineEdit;
     reasonEdit->setObjectName(QStringLiteral("movementReason"));
     form->addRow(tr("Tipo:"), kind);
+    form->addRow(groupLabel, group);
     form->addRow(AguaraForm::required(tr("Monto:")), amountEdit);
     form->addRow(AguaraForm::required(tr("Motivo:")), reasonEdit);
     layout->addLayout(form);
@@ -142,7 +149,20 @@ CashMovementDialog::CashMovementDialog(QWidget *parent)
     layout->addWidget(error);
     layout->addWidget(acceptCancel(this, tr("Registrar")));
     setMinimumWidth(420);
+    const auto showGroup = [this]() {
+        const bool expense = kind->currentIndex() == 1;
+        group->setVisible(expense);
+        groupLabel->setVisible(expense);
+        adjustSize();
+    };
+    connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged), this, showGroup);
+    showGroup();
     amountEdit->setFocus();
+}
+
+QString CashMovementDialog::category() const
+{
+    return kind->currentIndex() == 1 && group->currentIndex() > 0 ? group->currentText() : QString();
 }
 
 const char *CashMovementDialog::type() const
@@ -168,6 +188,10 @@ void CashMovementDialog::accept()
     }
     if (reason().isEmpty()) {
         AguaraForm::showError(error, tr("Indique el motivo del movimiento."), reasonEdit);
+        return;
+    }
+    if (kind->currentIndex() == 1 && group->count() > 1 && category().isEmpty()) {
+        AguaraForm::showError(error, tr("Elija la categoría del gasto."), group);
         return;
     }
     value = amount;

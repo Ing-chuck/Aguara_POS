@@ -25,6 +25,13 @@ public:
     qint64 saveService(const ServiceInfo &service) override;
     bool setServiceActive(qint64 id, bool active) override;
     QStringList categories() const override;
+    QList<ProviderAccount> accounts(bool inactive = false) const override;
+    qint64 saveAccount(const ProviderAccount &account) override;
+    bool setAccountActive(qint64 id, bool active) override;
+    QList<ProviderMovement> accountMovements(qint64 id, const QDate &from, const QDate &to) const override;
+    bool addAccountMovement(qint64 id, const char *type, Money amount, Money paid, const QString &note) override;
+    bool checkAccount(qint64 id, Money reported, qint64 sessionId) override;
+    QList<BalanceCheck> sessionChecks(qint64 sessionId) const override;
     QString lastError() const override { return m_lastError; }
 
 private:
@@ -32,11 +39,16 @@ private:
     bool exec(QSqlQuery &q) const;
     bool valid(const ServiceInfo &s) const;
     bool writeFields(qint64 id, const QList<ServiceField> &fields);
+    bool begin();
+    bool commit();
+    void rollback();
+    QVariant timeValue(const QDateTime &when) const;
 
     ConnectionMonitor *m_monitor;
     QString m_connectionName;
     UserService *m_users = nullptr;
     mutable QList<ServiceInfo> m_known;         // all of them: what an outage still offers
+    mutable QList<ProviderAccount> m_knownAccounts;
     mutable QString m_lastError;
     bool m_inTransaction = false;
 };

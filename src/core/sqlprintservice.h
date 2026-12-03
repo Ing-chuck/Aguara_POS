@@ -57,6 +57,9 @@ public:
     bool saveStoreInfo(const StoreInfo &store) override;
     PrinterSettings printerSettings() const override;
     void savePrinterSettings(const PrinterSettings &settings) override;
+    PrinterSettings invoicePrinterSettings() const override;
+    bool hasInvoicePrinter() const override;
+    void saveInvoicePrinterSettings(const std::optional<PrinterSettings> &settings) override;
     QStringList printers() const override;
     bool finishSale(qint64 saleId) override;
     bool printSale(qint64 saleId) override;
@@ -73,6 +76,7 @@ private:
     bool send(const PrinterSettings &settings, const Receipt &receipt, bool drawer);
     bool sendThermal(const PrinterSettings &settings, const QByteArray &data);
     bool printOnPage(const PrinterSettings &settings, const Receipt &receipt);
+    bool finishInvoice(const SaleRecord &sale, bool drawer);
     void markPrinted(const SaleRecord &sale);
 
     ConnectionMonitor *m_monitor;

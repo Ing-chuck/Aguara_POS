@@ -6,6 +6,7 @@
 #include "money.h"
 #include "salesservice.h"
 
+#include <QDateTime>
 #include <QList>
 #include <QString>
 #include <QtPlugin>
@@ -37,6 +38,11 @@ struct ServiceInfo {
     QString name;                   ///< "Recarga Tigo", "ANDE", "Giro Tigo recibido"
     QString category;               ///< the first choice at the till: "Recargas"...
     bool    payout = false;         ///< the store hands the amount to the customer
+    /// A cash withdrawal with a card: the card pays the amount, the store
+    /// hands it in cash. Not `payout`: no provider's money is involved.
+    bool    withdrawal = false;
+    /// The provider's balance (an account()) its operations move. 0: none.
+    qint64  accountId = 0;
     Money   minAmount = 0;          ///< 0: any
     Money   maxAmount = 0;          ///< 0: any
     QList<Money> presetAmounts;     ///< offered at the till, one key each
@@ -59,6 +65,59 @@ struct ServiceTotal {
     Money      paidOut = 0;         ///< to customers, from the provider
     Money      fees = 0;            ///< the store's, charged on the tickets
     MilliMoney commission = 0;
+    Money      withdrawn = 0;       ///< cash handed over for cards
+};
+
+namespace ProviderMovementType {
+constexpr const char *Sale       = "venta";        ///< a sale's service
+constexpr const char *Void       = "anulacion";    ///< that sale voided
+constexpr const char *Payment    = "pago";         ///< balance bought, or what was owed paid
+constexpr const char *Commission = "comision";     ///< credited by the provider into the balance
+constexpr const char *Adjustment = "ajuste";       ///< to what the provider says, or the opening balance
+}
+
+/// A provider's line or account that has a balance: the phone that sells
+/// top-ups, the wallet, the collection network's account. What the store has
+/// there: services use it, payments add to it. Below zero, the store owes it
+/// (a network that collects first and is paid later).
+struct ProviderAccount {
+    qint64    id = 0;
+    QString   name;                 ///< "Tigo 1 - 0983 338017"
+    QString   provider;             ///< "Tigo", for the reports
+    qint64    registerId = 0;       ///< the register that checks it at closing; 0: none
+    QString   registerName;
+    Money     minimum = 0;          ///< below this, the till warns: buy more. 0: no warning
+    Money     balance = 0;          ///< read only: it moves with its movements
+    QString   notes;                ///< how to load it, whom to call. Never a PIN or a password
+    bool      active = true;
+    QDateTime lastCheck;            ///< invalid: never checked
+    Money     lastDifference = 0;   ///< of the last check: what it said - the system
+
+    bool low() const { return active && minimum > 0 && balance < minimum; }
+};
+
+struct ProviderMovement {
+    qint64    id = 0;
+    QDateTime when;
+    QString   type;                 ///< ProviderMovementType
+    Money     amount = 0;           ///< + into the balance, - out of it
+    Money     balance = 0;          ///< after it
+    Money     paid = 0;             ///< a payment: what it cost the store
+    QString   document;             ///< "Venta 001-000123", "Caja 1"
+    QString   user;
+    QString   note;
+};
+
+/// What a line said, against what the system expected then.
+struct BalanceCheck {
+    qint64    accountId = 0;
+    QString   account;
+    QDateTime when;
+    Money     system = 0;
+    Money     reported = 0;
+    QString   user;
+
+    Money difference() const { return reported - system; }
 };
 
 namespace AguaraService {
@@ -118,6 +177,29 @@ public:
 
     /// The categories in use, for the form: those of the services, sorted.
     virtual QStringList categories() const = 0;
+
+    // --- the providers' balances ----------------------------------------
+
+    /// By name. Without `inactive`, those in use. Without a connection, the
+    /// last ones known.
+    virtual QList<ProviderAccount> accounts(bool inactive = false) const = 0;
+    /// New (id 0) or changed; the balance isn't changed here. A new one's
+    /// `balance` is its opening balance. Check servicios.editar first.
+    virtual qint64 saveAccount(const ProviderAccount &account) = 0;
+    virtual bool setAccountActive(qint64 id, bool active) = 0;
+    /// Oldest first, between two dates (invalid: no limit).
+    virtual QList<ProviderMovement> accountMovements(qint64 id, const QDate &from, const QDate &to) const = 0;
+    /// Outside the till: a payment from the bank (Payment: `amount` credited,
+    /// `paid` what it cost), a commission credited into it (Commission), or a
+    /// correction (Adjustment, + or -). A reason is required for an
+    /// adjustment. Check servicios.saldos first.
+    virtual bool addAccountMovement(qint64 id, const char *type, Money amount, Money paid, const QString &note) = 0;
+    /// What the line or the provider's system says now. `sessionId`: the
+    /// closing it was checked at, or 0. Nothing changes: a difference is
+    /// recorded, and someone decides on an adjustment.
+    virtual bool checkAccount(qint64 id, Money reported, qint64 sessionId) = 0;
+    /// The checks recorded at a closing.
+    virtual QList<BalanceCheck> sessionChecks(qint64 sessionId) const = 0;
 
     /// Why the last call failed, in Spanish for the user.
     virtual QString lastError() const = 0;

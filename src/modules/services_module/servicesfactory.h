@@ -26,6 +26,9 @@ public:
 private:
     ServiceCatalog *services = nullptr;
     UserService *users = nullptr;
+    ReportService *reports = nullptr;
+    ProductService *products = nullptr;
+    MeterService *meters = nullptr;
 };
 
 #endif // SERVICESFACTORY_H

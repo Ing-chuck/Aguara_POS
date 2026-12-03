@@ -22,6 +22,7 @@ un subproyecto de `Aguara_POS.pro`). Los ejecutables quedan en `<compilación>/t
 | `tst_lowstock` | El aviso de stock bajo sigue al stock: ventas, compras, ajustes, recuentos, devoluciones, sin conexión *(SQLite y PostgreSQL)* |
 | `tst_sales` | Caja y ventas: totales exactos, sesión, numeración, anulación, arqueo y cierre *(SQLite y PostgreSQL)* |
 | `tst_services` | Servicios: cargos y comisiones exactas, los datos que se piden, y que la venta los guarda aparte del stock, la caja, las devoluciones y los reportes, en SQLite y PostgreSQL |
+| `tst_controls` | Saldos de proveedores (ventas, anulaciones, pagos, controles), transferencias entre cajas, extracciones con tarjeta, categorias de gastos y ganancia, contadores de fotocopiadoras y cuenta corriente con senas, anulaciones y devoluciones, en SQLite y PostgreSQL |
 | `tst_invoices` | Facturas: lo que se exige al timbrado y al cliente, que timbrado usa cada caja, numeracion sin huecos ni repetidos (tambien sin conexion), lo que dice el papel (Decreto 6539/05, art. 19 y 20), el duplicado y el reporte de facturas emitidas, en SQLite y PostgreSQL |
 | `tst_promotions` | Promociones: que articulos y dias alcanzan, cuanto descuentan, y que la venta guarda lo que se le dio, en SQLite y PostgreSQL |
 | `tst_expiry` | Lotes en cada movimiento de stock, los dos avisos de vencimiento y unidades de venta, en SQLite y PostgreSQL |

@@ -199,10 +199,19 @@ void DiscountDialog::accept()
 
 // --- PaymentDialog -----------------------------------------------------------
 
-PaymentDialog::PaymentDialog(Money net, SalesService *sales, UserService *users, ReturnService *returns, QWidget *parent)
-    : QDialog(parent), net(net), sales(sales), users(users), returns(returns), due(AguaraSale::cashDue(net, 0))
+PaymentDialog::PaymentDialog(Money net, Money withdrawals, SalesService *sales, UserService *users, ReturnService *returns,
+                             CustomerService *customers, qint64 customerId, QWidget *parent)
+    : QDialog(parent), net(net), withdrawals(withdrawals), customers(customers), customerId(customerId), sales(sales)
+    , users(users), returns(returns), due(AguaraSale::cashDue(net + withdrawals, 0))
 {
     QVBoxLayout *layout = dialogHeader(this, tr("Cobrar"), tr("Escriba lo que entrega el cliente. Si da justo, pulse Enter dos veces."));
+
+    withdrawalNote = new QLabel;
+    withdrawalNote->setObjectName(QStringLiteral("paymentWithdrawal"));
+    withdrawalNote->setWordWrap(true);
+    AguaraStyle::setRole(withdrawalNote, AguaraStyle::Warning);
+    withdrawalNote->setVisible(withdrawals > 0);
+    layout->addWidget(withdrawalNote);
 
     caption = new QLabel;
     caption->setObjectName(QStringLiteral("paymentCaption"));
@@ -291,6 +300,12 @@ void PaymentDialog::addMethodButtons(QGridLayout *grid)
         PaymentMethodInfo note;
         note.code = QString::fromLatin1(PaymentMethod::CreditNote);
         methods << note;
+        if (customers && customerId > 0) {
+            PaymentMethodInfo account;
+            account.code = QString::fromLatin1(PaymentMethod::Account);
+            account.needsCode = false;
+            methods << account;
+        }
     }
     methods = methods.mid(0, kMethodKeyCount);
     for (int i = 0; i < methods.size(); ++i) {
@@ -309,6 +324,16 @@ Money PaymentDialog::electronic() const
     Money sum = 0;
     for (const SalePayment &p : vouchers)
         sum += p.amount;
+    return sum;
+}
+
+Money PaymentDialog::cards() const
+{
+    Money sum = 0;
+    for (const SalePayment &p : vouchers) {
+        if (p.method != QLatin1String(PaymentMethod::Account) && p.method != QLatin1String(PaymentMethod::CreditNote))
+            sum += p.amount;
+    }
     return sum;
 }
 
@@ -362,9 +387,28 @@ void PaymentDialog::keyPressEvent(QKeyEvent *event)
 
 void PaymentDialog::addVoucher(const PaymentMethodInfo &method)
 {
-    const Money left = net - electronic();
+    Money left = net + withdrawals - electronic();
     if (left <= 0)
         return;
+    if (method.code == QLatin1String(PaymentMethod::Account)) {
+        for (const SalePayment &p : vouchers) {
+            if (p.method == method.code) {
+                AguaraForm::showError(cashError, tr("La cuenta corriente ya está en el cobro."));
+                return;
+            }
+        }
+        const std::optional<Customer> c = customers->customer(customerId);
+        const Money available = c ? AguaraCustomer::available(*c) : 0;
+        // a withdrawal is cash: it never goes on the account
+        left = qMin(left - qMax<Money>(withdrawals - cards(), 0), available);
+        if (left <= 0) {
+            AguaraForm::showError(cashError, c && available <= 0
+                ? tr("%1 no tiene crédito disponible en su cuenta.").arg(c->name)
+                : tr("No queda nada que se pueda pagar a cuenta."));
+            adjustSize();
+            return;
+        }
+    }
     QStringList taken;
     for (const SalePayment &p : vouchers) {
         if (!p.reference.isEmpty())
@@ -397,8 +441,14 @@ void PaymentDialog::removeVoucher()
 void PaymentDialog::refresh()
 {
     const Money paid = electronic();
-    const Money left = net - paid;
-    due = AguaraSale::cashDue(net, paid);
+    const Money left = net + withdrawals - paid;
+    due = AguaraSale::cashDue(net + withdrawals, paid);
+    if (withdrawals > 0) {
+        withdrawalNote->setText(cards() < withdrawals
+            ? tr("Extracción: cobre con tarjeta (F2, F3...) al menos %1, y entréguelos en efectivo.")
+                  .arg(AguaraMoney::formatWithSymbol(withdrawals))
+            : tr("Extracción cobrada: entregue %1 en efectivo.").arg(AguaraMoney::formatWithSymbol(withdrawals)));
+    }
 
     caption->setText(paid == 0 ? tr("Total") : due > 0 ? tr("Falta pagar en efectivo") : tr("Pago completo"));
     totalLabel->setText(AguaraMoney::formatWithSymbol(due));
@@ -447,6 +497,11 @@ void PaymentDialog::showChange()
 
 void PaymentDialog::accept()
 {
+    if (cards() < withdrawals) {
+        AguaraForm::showError(cashError, tr("La extracción se cobra con tarjeta: cargue el comprobante antes de cobrar."));
+        adjustSize();
+        return;
+    }
     const QString text = edit->text().trimmed();
     // A stray Enter must not finish a sale: an empty field only proposes the
     // exact amount, and the second Enter charges it.
@@ -505,7 +560,8 @@ VoucherDialog::VoucherDialog(const PaymentMethodInfo &method, Money limit, const
 {
     const bool transfer = method.code == QLatin1String(PaymentMethod::Transfer);
     QVBoxLayout *layout = dialogHeader(this, AguaraSale::methodName(method.code),
-        creditNote() ? tr("Escriba el número de la nota de crédito.")
+        method.code == QLatin1String(PaymentMethod::Account) ? tr("Lo que queda en la cuenta del cliente, para pagar después.")
+        : creditNote() ? tr("Escriba el número de la nota de crédito.")
         : transfer ? tr("Confirme que la transferencia llegó y copie su número de operación.")
         : method.needsCode ? tr("Cobre en la terminal y copie el código del comprobante impreso.")
                            : tr("Confirme que el pago llegó."));

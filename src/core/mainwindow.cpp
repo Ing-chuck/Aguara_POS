@@ -9,6 +9,7 @@
 #include "module_dialog.h"
 #include "notificationdialog.h"
 #include "printersettingsdialog.h"
+#include "storesettingsdialog.h"
 #include "invoicesettingsdialog.h"
 #include "sessiondialogs.h"
 #include "sqluserservice.h"
@@ -125,7 +126,7 @@ void MainWindow::setUsers(SqlUserService *service, int lockMinutes)
         { QStringLiteral("clientes.importar"), tr("Importar clientes desde archivos"), tr("Clientes") },
         { QStringLiteral("datos.respaldar"), tr("Hacer copias de seguridad"), tr("Sistema") },
         { QStringLiteral("datos.conexion"), tr("Cambiar la conexión a los datos"), tr("Sistema"), false },
-        { QStringLiteral("sistema.impresion"), tr("Configurar la impresora y los datos del comercio"), tr("Sistema") },
+        { QStringLiteral("sistema.impresion"), tr("Configurar las impresoras y los datos del comercio"), tr("Sistema") },
         // the administrator's: a wrong timbrado prints facturas that aren't valid
         { QStringLiteral("sistema.facturacion"), tr("Configurar la facturación y los timbrados"), tr("Sistema"), false },
         { QStringLiteral("caja.salir_abierta"), tr("Salir del programa con la caja abierta"), tr("Caja") },
@@ -726,15 +727,26 @@ void MainWindow::reportBug()
         statusBar()->showMessage(tr("Reporte guardado. Gracias."), 6000);
 }
 
-/// Preferencias > Impresora y comercio
+/// Preferencias > Impresoras
 void MainWindow::configurePrinter()
 {
     auto print = host->service<PrintService>();
     if (!print)
         return;
-    if (users && !users->authorize(QStringLiteral("sistema.impresion"), tr("Configurar la impresora"), this))
+    if (users && !users->authorize(QStringLiteral("sistema.impresion"), tr("Configurar las impresoras"), this))
         return;
     PrinterSettingsDialog(print, this).exec();
+}
+
+/// Preferencias > Datos del comercio
+void MainWindow::configureStore()
+{
+    auto print = host->service<PrintService>();
+    if (!print)
+        return;
+    if (users && !users->authorize(QStringLiteral("sistema.impresion"), tr("Cambiar los datos del comercio"), this))
+        return;
+    StoreSettingsDialog(print, this).exec();
 }
 
 /// Preferencias > Facturación
@@ -833,9 +845,12 @@ void MainWindow::createActions()
     connectionAct->setObjectName(QStringLiteral("connectionAction"));
     connect(connectionAct, &QAction::triggered, this, &MainWindow::configureConnection);
 
-    printerAct = new QAction(tr("&Impresora y comercio..."), this);
+    printerAct = new QAction(tr("&Impresoras..."), this);
     printerAct->setObjectName(QStringLiteral("printerAction"));
     connect(printerAct, &QAction::triggered, this, &MainWindow::configurePrinter);
+    storeAct = new QAction(tr("&Datos del comercio..."), this);
+    storeAct->setObjectName(QStringLiteral("storeAction"));
+    connect(storeAct, &QAction::triggered, this, &MainWindow::configureStore);
     invoiceAct = new QAction(tr("&Facturación..."), this);
     invoiceAct->setObjectName(QStringLiteral("invoiceAction"));
     connect(invoiceAct, &QAction::triggered, this, &MainWindow::configureInvoices);
@@ -886,6 +901,7 @@ void MainWindow::createMenus()
     preferencesMenu = menuBar()->addMenu(tr("&Preferencias"));
     preferencesMenu->addAction(connectionAct);
     preferencesMenu->addAction(printerAct);
+    preferencesMenu->addAction(storeAct);
     preferencesMenu->addAction(invoiceAct);
     preferencesMenu->addAction(telemetryAct);
 

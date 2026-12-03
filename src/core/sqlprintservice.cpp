@@ -6,6 +6,7 @@
 #include "sqlcashservice.h"
 #include "sqlsalesservice.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QPrinter>
 #include <QPrinterInfo>
@@ -20,6 +21,34 @@
 #endif
 
 namespace {
+
+/// How a sale was paid. Cash withdrawals go apart from the change, though
+/// they are saved in it: the customer must see what each sum is.
+void addPayments(Receipt &r, const SaleRecord &sale, ReceiptLine::Style strong)
+{
+    const auto money = [](Money amount) { return AguaraMoney::format(amount); };
+    const auto tr = [](const char *text) { return QCoreApplication::translate("SqlPrintService", text); };
+    for (const SalePayment &p : sale.payments) {
+        const QString name = AguaraSale::methodName(p.method);
+        Money change = p.change;
+        if (p.method == QLatin1String(PaymentMethod::Cash) && sale.totals.withdrawals > 0) {
+            if (p.amount != 0)
+                r.add(name, money(p.amount));
+            r.add(tr("Extracción entregada en efectivo"), money(sale.totals.withdrawals), strong);
+            change -= sale.totals.withdrawals;
+            if (change != 0)
+                r.add(p.amount == 0 ? tr("Entregado en efectivo") : tr("Vuelto"), money(change), strong);
+            continue;
+        }
+        if (p.amount == 0 && change != 0) {             // services paid out
+            r.add(tr("Entregado en efectivo"), money(change), strong);
+            continue;
+        }
+        r.add(p.reference.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, p.reference), money(p.amount));
+        if (change != 0)
+            r.add(tr("Vuelto"), money(change), strong);
+    }
+}
 
 const char *const kStoreName    = "comercio.nombre";
 const char *const kStoreRuc     = "comercio.ruc";
@@ -45,6 +74,29 @@ PrinterKind kindFromName(const QString &name)
     if (name == QLatin1String("termica"))
         return PrinterKind::Thermal;
     return name == QLatin1String("comun") ? PrinterKind::System : PrinterKind::None;
+}
+
+// The groups of aguara.ini. The tickets' one keeps its old name: it was the only printer.
+const char *const kTicketPrinter  = "printer";
+const char *const kInvoicePrinter = "invoice_printer";
+
+/// What every printer has, from the current group of `ini`.
+PrinterSettings readPrinter(QSettings &ini)
+{
+    PrinterSettings s;
+    s.kind = kindFromName(ini.value(QStringLiteral("kind")).toString());
+    s.name = ini.value(QStringLiteral("name")).toString();
+    s.columns = ini.value(QStringLiteral("columns"), s.columns).toInt();
+    s.cut = ini.value(QStringLiteral("cut"), s.cut).toBool();
+    return s;
+}
+
+void writePrinter(QSettings &ini, const PrinterSettings &s)
+{
+    ini.setValue(QStringLiteral("kind"), kindName(s.kind));
+    ini.setValue(QStringLiteral("name"), s.name);
+    ini.setValue(QStringLiteral("columns"), s.columns);
+    ini.setValue(QStringLiteral("cut"), s.cut);
 }
 
 } // namespace
@@ -134,12 +186,8 @@ bool SqlPrintService::saveStoreInfo(const StoreInfo &store)
 PrinterSettings SqlPrintService::printerSettings() const
 {
     QSettings ini(DatabaseSettings::settingsPath(), QSettings::IniFormat);
-    ini.beginGroup(QStringLiteral("printer"));
-    PrinterSettings s;
-    s.kind = kindFromName(ini.value(QStringLiteral("kind")).toString());
-    s.name = ini.value(QStringLiteral("name")).toString();
-    s.columns = ini.value(QStringLiteral("columns"), s.columns).toInt();
-    s.cut = ini.value(QStringLiteral("cut"), s.cut).toBool();
+    ini.beginGroup(QLatin1String(kTicketPrinter));
+    PrinterSettings s = readPrinter(ini);
     s.printEverySale = ini.value(QStringLiteral("print_every_sale"), s.printEverySale).toBool();
     s.openDrawerOnCash = ini.value(QStringLiteral("open_drawer_on_cash"), s.openDrawerOnCash).toBool();
     return s;
@@ -148,13 +196,40 @@ PrinterSettings SqlPrintService::printerSettings() const
 void SqlPrintService::savePrinterSettings(const PrinterSettings &s)
 {
     QSettings ini(DatabaseSettings::settingsPath(), QSettings::IniFormat);
-    ini.beginGroup(QStringLiteral("printer"));
-    ini.setValue(QStringLiteral("kind"), kindName(s.kind));
-    ini.setValue(QStringLiteral("name"), s.name);
-    ini.setValue(QStringLiteral("columns"), s.columns);
-    ini.setValue(QStringLiteral("cut"), s.cut);
+    ini.beginGroup(QLatin1String(kTicketPrinter));
+    writePrinter(ini, s);
     ini.setValue(QStringLiteral("print_every_sale"), s.printEverySale);
     ini.setValue(QStringLiteral("open_drawer_on_cash"), s.openDrawerOnCash);
+}
+
+PrinterSettings SqlPrintService::invoicePrinterSettings() const
+{
+    QSettings ini(DatabaseSettings::settingsPath(), QSettings::IniFormat);
+    ini.beginGroup(QLatin1String(kInvoicePrinter));
+    PrinterSettings s = readPrinter(ini);
+    if (s.kind == PrinterKind::None)
+        return printerSettings();
+    s.printEverySale = true;                // a factura is the customer's: it always prints
+    s.openDrawerOnCash = false;             // the drawer hangs from the tickets' printer
+    return s;
+}
+
+bool SqlPrintService::hasInvoicePrinter() const
+{
+    QSettings ini(DatabaseSettings::settingsPath(), QSettings::IniFormat);
+    ini.beginGroup(QLatin1String(kInvoicePrinter));
+    return readPrinter(ini).kind != PrinterKind::None;
+}
+
+void SqlPrintService::saveInvoicePrinterSettings(const std::optional<PrinterSettings> &s)
+{
+    QSettings ini(DatabaseSettings::settingsPath(), QSettings::IniFormat);
+    if (!s || s->kind == PrinterKind::None) {
+        ini.remove(QLatin1String(kInvoicePrinter));
+        return;
+    }
+    ini.beginGroup(QLatin1String(kInvoicePrinter));
+    writePrinter(ini, *s);
 }
 
 QStringList SqlPrintService::printers() const
@@ -199,7 +274,10 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
                 if (!datum.value.isEmpty())
                     r.add(QStringLiteral("  %1: %2").arg(datum.name, datum.value));
             }
-            r.add(s.payout ? tr("  Entregado al cliente") : tr("  Monto"), money(s.signedAmount()));
+            if (s.withdrawal)
+                r.add(tr("  Extracción con tarjeta"), money(s.amount));
+            else
+                r.add(s.payout ? tr("  Entregado al cliente") : tr("  Monto"), money(s.signedAmount()));
             if (s.fee != 0)
                 r.add(tr("  Cargo  IVA %1").arg(s.feeVatRate == 0 ? tr("exento") : QStringLiteral("%1%").arg(s.feeVatRate)),
                       money(s.fee));
@@ -242,16 +320,7 @@ Receipt SqlPrintService::saleReceipt(const SaleRecord &sale)
         r.add(tr("Servicios de terceros, sin IVA"), money(t.services));
     r.rule();
 
-    for (const SalePayment &p : sale.payments) {
-        const QString name = AguaraSale::methodName(p.method);
-        if (p.amount == 0 && p.change != 0) {           // services paid out
-            r.add(tr("Entregado en efectivo"), money(p.change), ReceiptLine::Strong);
-            continue;
-        }
-        r.add(p.reference.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, p.reference), money(p.amount));
-        if (p.change != 0)
-            r.add(tr("Vuelto"), money(p.change), ReceiptLine::Strong);
-    }
+    addPayments(r, sale, ReceiptLine::Strong);
     r.rule();
 
     if (!store.footer.isEmpty()) {
@@ -363,6 +432,10 @@ Receipt SqlPrintService::invoiceReceipt(const SaleRecord &sale, InvoiceCopy copy
         }
         r.rule();
     }
+    if (t.withdrawals != 0) {
+        r.add(tr("Extracción con tarjeta (no forma parte de esta factura)"), money(t.withdrawals));
+        r.rule();
+    }
     if (t.rounding != 0)
         r.add(tr("Redondeo en efectivo"), money(t.rounding));
     if (t.services != 0 || t.rounding != 0) {
@@ -371,16 +444,7 @@ Receipt SqlPrintService::invoiceReceipt(const SaleRecord &sale, InvoiceCopy copy
         else
             r.add(tr("TOTAL A PAGAR Gs."), money(t.total), ReceiptLine::Strong);
     }
-    for (const SalePayment &p : sale.payments) {
-        const QString name = AguaraSale::methodName(p.method);
-        if (p.amount == 0 && p.change != 0) {
-            r.add(tr("Entregado en efectivo"), money(p.change));
-            continue;
-        }
-        r.add(p.reference.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, p.reference), money(p.amount));
-        if (p.change != 0)
-            r.add(tr("Vuelto"), money(p.change));
-    }
+    addPayments(r, sale, ReceiptLine::Normal);
     r.add(tr("Venta %1").arg(AguaraSale::formatNumber(sale.registerId, sale.number)), tr("Cajero: %1").arg(sale.user));
     r.rule();
 
@@ -476,7 +540,7 @@ QString SqlPrintService::receiptHtml(const Receipt &receipt)
 bool SqlPrintService::sendThermal(const PrinterSettings &settings, const QByteArray &data)
 {
     if (settings.name.isEmpty()) {
-        m_lastError = tr("Elija la impresora en Preferencias.");
+        m_lastError = tr("Elija la impresora en Preferencias > Impresoras.");
         return false;
     }
     QString error;
@@ -513,7 +577,7 @@ bool SqlPrintService::send(const PrinterSettings &settings, const Receipt &recei
     case PrinterKind::System:
         return printOnPage(settings, receipt);
     default:
-        m_lastError = tr("Este equipo no tiene impresora: se configura en Preferencias.");
+        m_lastError = tr("Este equipo no tiene impresora: se configura en Preferencias > Impresoras.");
         return false;
     }
 }
@@ -536,30 +600,15 @@ bool SqlPrintService::finishSale(qint64 saleId)
         m_lastError = m_sales->lastError();
         return false;
     }
-    if (settings.kind == PrinterKind::None) {
-        if (!sale->invoice.issued())
-            return true;
-        m_lastError = tr("Este equipo no tiene impresora: la factura %1 no salió. Configure la impresora en Preferencias.")
-                          .arg(AguaraInvoice::formatNumber(sale->invoice));
-        return false;
-    }
-
     bool cash = false;
     for (const SalePayment &p : sale->payments)
         cash = cash || p.method == QLatin1String(PaymentMethod::Cash);
     const bool drawer = cash && settings.openDrawerOnCash && settings.kind == PrinterKind::Thermal;
 
-    // A factura is the customer's: it always prints, with the archive's copy
-    if (sale->invoice.issued()) {
-        if (!send(settings, invoiceReceipt(*sale, InvoiceCopy::Original), drawer))
-            return false;
-        markPrinted(*sale);
-        if (storeInfo().invoiceCopy && !send(settings, invoiceReceipt(*sale, InvoiceCopy::Archive), false)) {
-            m_lastError = tr("Salió la factura del cliente, no su duplicado: %1").arg(m_lastError);
-            return false;
-        }
+    if (sale->invoice.issued())
+        return finishInvoice(*sale, drawer);
+    if (settings.kind == PrinterKind::None)
         return true;
-    }
 
     if (settings.printEverySale) {
         if (!send(settings, saleReceipt(*sale), drawer))
@@ -568,6 +617,36 @@ bool SqlPrintService::finishSale(qint64 saleId)
         return true;
     }
     return !drawer || sendThermal(settings, EscPos::drawerPulse());
+}
+
+/// A factura is the customer's: it always prints, with the archive's copy. On
+/// the tickets' printer it carries the drawer's pulse; on its own printer the
+/// pulse goes apart, first, since the cashier needs the change either way.
+bool SqlPrintService::finishInvoice(const SaleRecord &sale, bool drawer)
+{
+    const bool own = hasInvoicePrinter();
+    QString drawerError;
+    if (own && drawer && !sendThermal(printerSettings(), EscPos::drawerPulse()))
+        drawerError = m_lastError;
+
+    const PrinterSettings settings = invoicePrinterSettings();
+    if (settings.kind == PrinterKind::None) {
+        m_lastError = tr("Este equipo no tiene impresora: la factura %1 no salió. Configure la impresora en "
+                         "Preferencias > Impresoras.").arg(AguaraInvoice::formatNumber(sale.invoice));
+        return false;
+    }
+    if (!send(settings, invoiceReceipt(sale, InvoiceCopy::Original), drawer && !own))
+        return false;
+    markPrinted(sale);
+    if (storeInfo().invoiceCopy && !send(settings, invoiceReceipt(sale, InvoiceCopy::Archive), false)) {
+        m_lastError = tr("Salió la factura del cliente, no su duplicado: %1").arg(m_lastError);
+        return false;
+    }
+    if (!drawerError.isEmpty()) {
+        m_lastError = tr("Salió la factura, pero el cajón no abrió: %1").arg(drawerError);
+        return false;
+    }
+    return true;
 }
 
 bool SqlPrintService::printSale(qint64 saleId)
@@ -581,7 +660,8 @@ bool SqlPrintService::printSale(qint64 saleId)
         m_lastError = tr("La venta está anulada: no se imprime.");
         return false;
     }
-    if (!send(printerSettings(), saleReceipt(*sale), false))
+    const PrinterSettings settings = sale->invoice.issued() ? invoicePrinterSettings() : printerSettings();
+    if (!send(settings, saleReceipt(*sale), false))
         return false;
     markPrinted(*sale);
     return true;
@@ -644,7 +724,7 @@ bool SqlPrintService::openDrawer()
 {
     const PrinterSettings settings = printerSettings();
     if (settings.kind != PrinterKind::Thermal) {
-        m_lastError = tr("El cajón se abre desde una impresora térmica: configúrela en Preferencias.");
+        m_lastError = tr("El cajón se abre desde una impresora térmica: configúrela en Preferencias > Impresoras.");
         return false;
     }
     if (!sendThermal(settings, EscPos::drawerPulse()))

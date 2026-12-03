@@ -78,7 +78,9 @@ void ServicePickDialog::showCategory()
             continue;
         shown << i;
         QString label = text.isEmpty() ? s.name : QStringLiteral("%1  ·  %2").arg(s.name, s.category);
-        if (s.payout)
+        if (s.withdrawal)
+            label += tr("  ·  extracción con tarjeta");
+        else if (s.payout)
             label += tr("  ·  se entrega al cliente");
         serviceList->addItem(label);
     }
@@ -151,7 +153,9 @@ ServiceFormDialog::ServiceFormDialog(const ServiceInfo &service, const ServiceCh
     : QDialog(parent), service(service)
 {
     QString subtitle = service.category;
-    if (service.payout)
+    if (service.withdrawal)
+        subtitle += QStringLiteral(" · ") + tr("se cobra con tarjeta y se entrega en efectivo");
+    else if (service.payout)
         subtitle += QStringLiteral(" · ") + tr("se entrega el dinero al cliente");
     QVBoxLayout *layout = dialogHeader(this, service.name, subtitle);
 
@@ -198,7 +202,7 @@ ServiceFormDialog::ServiceFormDialog(const ServiceInfo &service, const ServiceCh
     amountEdit->setPlaceholderText(limits);
     if (existing)
         amountEdit->setText(AguaraMoney::format(existing->amount));
-    form->addRow(service.payout ? tr("Monto a entregar:") : tr("Monto:"), amountEdit);
+    form->addRow(service.withdrawal ? tr("Monto a extraer:") : service.payout ? tr("Monto a entregar:") : tr("Monto:"), amountEdit);
     order << amountEdit;
 
     if (!service.presetAmounts.isEmpty()) {
@@ -307,6 +311,9 @@ void ServiceFormDialog::update()
                                    : AguaraService::describeFee(service));
     if (amount <= 0)
         summary->clear();
+    else if (service.withdrawal)
+        summary->setText(tr("Con tarjeta: %1; en efectivo: %2").arg(AguaraMoney::formatWithSymbol(amount + fee),
+                                                                    AguaraMoney::formatWithSymbol(amount)));
     else if (service.payout)
         summary->setText(tr("Entregar al cliente: %1").arg(AguaraMoney::formatWithSymbol(amount - fee)));
     else

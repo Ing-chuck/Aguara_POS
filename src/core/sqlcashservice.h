@@ -30,6 +30,9 @@ public:
     /// so a session can't close before they arrive.
     void setPendingSales(const std::function<int()> &pending) { m_pendingSales = pending; }
 
+    /// Where the closing sheet finds the lines' and the counters' checks (may stay null).
+    void setControls(ServiceCatalog *catalog, MeterService *meters) { m_catalog = catalog; m_meters = meters; }
+
     /// The last number of this register that this computer knows of.
     qint64 lastNumber() const { return m_lastNumber; }
     void noteNumber(qint64 number) { m_lastNumber = qMax(m_lastNumber, number); }
@@ -38,8 +41,16 @@ public:
     bool renameRegister(const QString &name) override;
     std::optional<CashSession> currentSession() override;
     bool openSession(const CashCount &count) override;
-    bool addMovement(const char *type, Money amount, const QString &reason) override;
+    bool addMovement(const char *type, Money amount, const QString &reason,
+                     const QString &category = QString()) override;
     QList<CashMovement> movements(qint64 sessionId) const override;
+    QList<CashRegister> openRegisters() const override;
+    bool transfer(qint64 toRegisterId, Money amount, const QString &reason) override;
+    bool payProvider(qint64 accountId, Money paid, Money credited, const QString &note) override;
+    qint64 receiveAccountPayment(qint64 customerId, const QString &method, Money amount,
+                                 const QString &reference, const QString &note) override;
+    QList<ExpenseCategory> expenseCategories(bool inactive = false) const override;
+    bool saveExpenseCategory(const ExpenseCategory &category) override;
     CloseResult closeSession(const CashCount &count) override;
     bool closeWithDifference(const CashCount &count, const QString &reason, const QString &authorizedBy) override;
     QList<CashSession> sessions(int limit = 200) const override;
@@ -62,11 +73,19 @@ private:
     bool writeCount(qint64 sessionId, const char *moment, const CashCount &count);
     bool finish(const CashSession &session, const CashCount &count, Money expected,
                 const QString &reason, const QString &authorizedBy);
+    /// The open session of this register, today's, or nothing with the reason.
+    std::optional<CashSession> sessionForMoney();
+    /// false, with the reason, if the drawer can't hand out `amount`. Blind:
+    /// it never says how much there is.
+    bool cashCovers(const CashSession &session, Money amount, const QString &what);
+    qint64 insertMovement(qint64 sessionId, const CashMovement &m);
 
     ConnectionMonitor *m_monitor;
     QString m_connectionName;
     QString m_station;
     UserService *m_users = nullptr;
+    ServiceCatalog *m_catalog = nullptr;
+    MeterService *m_meters = nullptr;
     bool m_inTransaction = false;
     std::function<int()> m_pendingSales;
     // The last answers from the server: during an outage the till goes on

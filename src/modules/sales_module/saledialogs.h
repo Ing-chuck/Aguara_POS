@@ -97,14 +97,19 @@ private:
 
 /// Charge a sale. `net` is the exact amount due. Cards and transfers (F2, F3,
 /// F4) go in first; cash pays what they leave, rounded to what cash can pay.
+/// `withdrawals`: cash withdrawals with a card, charged on top and handed back
+/// in cash. With `customers`, the sale's customer can pay on account.
 class PaymentDialog : public QDialog
 {
     Q_OBJECT
 public:
-    PaymentDialog(Money net, SalesService *sales, UserService *users, ReturnService *returns, QWidget *parent);
+    PaymentDialog(Money net, Money withdrawals, SalesService *sales, UserService *users, ReturnService *returns,
+                  CustomerService *customers, qint64 customerId, QWidget *parent);
     QList<SalePayment> payments() const;
     bool paidInCash() const { return value > 0; }
     Money change() const { return value - due; }
+    /// Everything handed over in cash: the change and the withdrawals.
+    Money handOut() const { return (value > 0 ? value - due : 0) + withdrawals; }
     void accept() override;
     void reject() override;
 
@@ -117,10 +122,16 @@ private:
     void addVoucher(const PaymentMethodInfo &method);
     void removeVoucher();
     Money electronic() const;
+    /// What can pay a withdrawal: cards and transfers, not the account or a credit note.
+    Money cards() const;
     void refresh();
     void showChange();
 
     Money net;
+    Money withdrawals;
+    CustomerService *customers;
+    qint64 customerId;
+    QLabel *withdrawalNote;
     SalesService *sales;
     UserService *users;
     ReturnService *returns;

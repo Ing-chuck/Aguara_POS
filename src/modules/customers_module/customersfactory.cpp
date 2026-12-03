@@ -32,6 +32,7 @@ QList<PermissionInfo> CustomersFactory::permissions() const
         { modulePermission(QStringLiteral("customers")), QStringLiteral("Abrir Clientes"), QStringLiteral("Módulos"), true, true },
         { QStringLiteral("clientes.editar"), QStringLiteral("Crear y modificar clientes"), group, true, true },
         { QStringLiteral("clientes.baja"), QStringLiteral("Dar de baja clientes"), group },
+        { QStringLiteral("clientes.credito"), QStringLiteral("Habilitar la cuenta corriente, fijar el límite y ajustar saldos"), group },
     };
 }
 

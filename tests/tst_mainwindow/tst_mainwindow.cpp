@@ -886,7 +886,19 @@ void tst_MainWindow::printerAndStoreFromTheMenu()
         name->setCurrentIndex(0);
         dialog->findChild<QPushButton *>(QStringLiteral("printerTest"))->click();
         QVERIFY(dialog->findChild<QLabel *>(QStringLiteral("printerStatus"))->text().contains(QStringLiteral("TERMICA")));
-        dialog->findChild<QLineEdit *>(QStringLiteral("storeName"))->setText(QStringLiteral("ALMACEN"));
+
+        // the facturas: their own printer, which can't be left without a name
+        auto invoiceKind = dialog->findChild<QComboBox *>(QStringLiteral("invoicePrinterKind"));
+        QCOMPARE(PrinterKind(invoiceKind->currentData().toInt()), PrinterKind::None);
+        auto invoiceName = dialog->findChild<QComboBox *>(QStringLiteral("invoicePrinterName"));
+        QVERIFY(!invoiceName->isEnabled());
+        invoiceKind->setCurrentIndex(invoiceKind->findData(int(PrinterKind::System)));
+        QVERIFY(invoiceName->isEnabled());
+        invoiceName->clear();
+        dialog->accept();
+        QVERIFY(dialog->isVisible());
+        invoiceName->addItem(QStringLiteral("HP LASER"));
+        invoiceName->setCurrentIndex(0);
         dialog->accept();
     });
     s.window->findChild<QAction *>(QStringLiteral("printerAction"))->trigger();
@@ -894,6 +906,28 @@ void tst_MainWindow::printerAndStoreFromTheMenu()
     QCOMPARE(s.core.printed.size(), 1);         // the test print, on the settings not saved yet
     QCOMPARE(s.core.print->printerSettings().name, QStringLiteral("TERMICA"));
     QCOMPARE(s.core.print->printerSettings().kind, PrinterKind::Thermal);
+    QVERIFY(s.core.print->hasInvoicePrinter());
+    QCOMPARE(s.core.print->invoicePrinterSettings().name, QStringLiteral("HP LASER"));
+    QCOMPARE(s.core.print->invoicePrinterSettings().kind, PrinterKind::System);
+
+    whenDialogOpens([](QDialog *dialog) {
+        auto invoiceKind = dialog->findChild<QComboBox *>(QStringLiteral("invoicePrinterKind"));
+        QCOMPARE(PrinterKind(invoiceKind->currentData().toInt()), PrinterKind::System);
+        invoiceKind->setCurrentIndex(invoiceKind->findData(int(PrinterKind::None)));
+        dialog->accept();
+    });
+    s.window->findChild<QAction *>(QStringLiteral("printerAction"))->trigger();
+    QVERIFY(!s.core.print->hasInvoicePrinter());
+
+    whenDialogOpens([](QDialog *dialog) {
+        auto name = dialog->findChild<QLineEdit *>(QStringLiteral("storeName"));
+        name->clear();
+        dialog->accept();
+        QVERIFY(dialog->isVisible());           // the name heads the tickets
+        name->setText(QStringLiteral("ALMACEN"));
+        dialog->accept();
+    });
+    s.window->findChild<QAction *>(QStringLiteral("storeAction"))->trigger();
     QCOMPARE(s.core.print->storeInfo().name, QStringLiteral("ALMACEN"));
 }
 

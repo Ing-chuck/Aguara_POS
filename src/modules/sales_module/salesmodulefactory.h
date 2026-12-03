@@ -36,6 +36,7 @@ private:
     PromotionService *promotions = nullptr;
     ServiceCatalog *services = nullptr;
     InvoiceService *invoices = nullptr;
+    MeterService *meters = nullptr;
 };
 
 #endif // SALESMODULEFACTORY_H

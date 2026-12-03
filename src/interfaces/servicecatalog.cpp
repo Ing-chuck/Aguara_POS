@@ -168,7 +168,9 @@ ServiceCharge charge(const ServiceInfo &service, Money amount, Money fee, const 
     c.serviceId = service.id;
     c.name = service.name;
     c.category = service.category;
-    c.payout = service.payout;
+    c.payout = service.payout && !service.withdrawal;
+    c.withdrawal = service.withdrawal;
+    c.accountId = service.withdrawal ? 0 : service.accountId;
     c.amount = amount;
     c.fee = fee;
     c.feeVatRate = service.feeVatRate;

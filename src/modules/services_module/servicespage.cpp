@@ -1,5 +1,6 @@
 #include "servicespage.h"
 #include "servicedialog.h"
+#include "balancetabs.h"
 
 #include <formcheck.h>
 #include <livesearch.h>
@@ -10,16 +11,18 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
 namespace {
 
-enum Column { ColumnName, ColumnCategory, ColumnWay, ColumnFee, ColumnCommission, ColumnState, ColumnCount };
+enum Column { ColumnName, ColumnCategory, ColumnWay, ColumnFee, ColumnCommission, ColumnAccount, ColumnState, ColumnCount };
 
 } // namespace
 
-ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, QWidget *parent)
+ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, ReportService *reports, ProductService *products,
+                           MeterService *meters, QWidget *parent)
     : AguaraWidget(parent), services(services), users(users)
 {
     auto layout = new QVBoxLayout(this);
@@ -40,8 +43,14 @@ ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, QWidget
     headerRow->addWidget(addButton);
     layout->addWidget(header);
 
-    auto body = new QVBoxLayout;
-    body->setContentsMargins(24, 16, 24, 16);
+    auto outer = new QVBoxLayout;
+    outer->setContentsMargins(24, 12, 24, 16);
+    tabs = new QTabWidget;
+    tabs->setObjectName(QStringLiteral("serviceTabs"));
+    outer->addWidget(tabs);
+    auto servicesTab = new QWidget;
+    auto body = new QVBoxLayout(servicesTab);
+    body->setContentsMargins(0, 12, 0, 0);
     body->setSpacing(10);
     auto hint = new QLabel(tr("La caja los vende con F9: primero el tipo, después el servicio y sus datos. "
                               "El dinero cobrado o entregado es del proveedor; el cargo y la comisión, de la tienda."));
@@ -61,7 +70,8 @@ ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, QWidget
 
     table = new QTableWidget(0, ColumnCount);
     table->setObjectName(QStringLiteral("serviceTable"));
-    table->setHorizontalHeaderLabels({ tr("Nombre"), tr("Tipo"), tr("Dinero"), tr("Cargo al cliente"), tr("Comisión"), tr("Estado") });
+    table->setHorizontalHeaderLabels({ tr("Nombre"), tr("Tipo"), tr("Dinero"), tr("Cargo al cliente"), tr("Comisión"),
+                                       tr("Saldo que usa"), tr("Estado") });
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -74,6 +84,7 @@ ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, QWidget
     table->setColumnWidth(ColumnWay, 130);
     table->setColumnWidth(ColumnFee, 160);
     table->setColumnWidth(ColumnCommission, 160);
+    table->setColumnWidth(ColumnAccount, 170);
     table->setColumnWidth(ColumnState, 90);
     body->addWidget(table, 1);
 
@@ -97,7 +108,21 @@ ServicesPage::ServicesPage(ServiceCatalog *services, UserService *users, QWidget
     bottom->addWidget(toggle);
     bottom->addStretch();
     body->addLayout(bottom);
-    layout->addLayout(body, 1);
+    tabs->addTab(servicesTab, tr("Servicios"));
+    accounts = new AccountsTab(services, users, reports);
+    tabs->addTab(accounts, tr("Saldos de proveedores"));
+    if (meters) {
+        counters = new MetersTab(meters, products, users, reports);
+        tabs->addTab(counters, tr("Contadores"));
+    }
+    layout->addLayout(outer, 1);
+    connect(tabs, &QTabWidget::currentChanged, this, [this, addButton](int index) {
+        addButton->setVisible(index == 0);
+        if (tabs->widget(index) == accounts)
+            accounts->reload();
+        else if (counters && tabs->widget(index) == counters)
+            counters->reload();
+    });
 
     connect(search, &QLineEdit::textChanged, this, [this](const QString &text) { AguaraSearch::filterTable(table, text); });
     connect(inactive, &QCheckBox::toggled, this, &ServicesPage::reload);
@@ -113,6 +138,9 @@ void ServicesPage::showEvent(QShowEvent *event)
 {
     AguaraWidget::showEvent(event);
     reload();
+    accounts->reload();
+    if (counters)
+        counters->reload();
     search->setFocus();
 }
 
@@ -120,18 +148,26 @@ void ServicesPage::reload()
 {
     const qint64 keep = selected() ? selected()->id : 0;
     list = services->services(inactive->isChecked());
+    const QList<ProviderAccount> accountList = services->accounts(true);
     table->setRowCount(list.size());
     int current = list.isEmpty() ? -1 : 0;
     for (int row = 0; row < list.size(); ++row) {
         const ServiceInfo &s = list.at(row);
         table->setItem(row, ColumnName, new QTableWidgetItem(s.name));
         table->setItem(row, ColumnCategory, new QTableWidgetItem(s.category));
-        table->setItem(row, ColumnWay, new QTableWidgetItem(s.payout ? tr("Se entrega") : tr("Se cobra")));
+        table->setItem(row, ColumnWay, new QTableWidgetItem(s.withdrawal ? tr("Extracción") : s.payout ? tr("Se entrega")
+                                                                                                   : tr("Se cobra")));
         QString fee = AguaraService::describeFee(s);
         if (s.feeEditable)
             fee += tr(", a mano");
         table->setItem(row, ColumnFee, new QTableWidgetItem(fee));
         table->setItem(row, ColumnCommission, new QTableWidgetItem(AguaraService::describeCommission(s)));
+        QString account;
+        for (const ProviderAccount &a : accountList) {
+            if (a.id == s.accountId)
+                account = a.name;
+        }
+        table->setItem(row, ColumnAccount, new QTableWidgetItem(account));
         table->setItem(row, ColumnState, new QTableWidgetItem(s.active ? tr("En uso") : tr("De baja")));
         if (s.id == keep)
             current = row;

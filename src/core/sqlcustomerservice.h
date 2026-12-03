@@ -27,6 +27,9 @@ public:
     qint64 saveCustomer(const Customer &customer) override;
     bool setCustomerActive(qint64 id, bool active) override;
     bool importCustomers(const QList<Customer> &customers, int *saved = nullptr) override;
+    bool setCredit(qint64 id, bool credit, Money limit) override;
+    QList<CustomerMovement> accountMovements(qint64 id, const QDate &from, const QDate &to) const override;
+    bool adjustAccount(qint64 id, Money amount, const QString &reason) override;
     QString lastError() const override { return m_lastError; }
 
 signals:

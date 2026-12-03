@@ -4,6 +4,7 @@ include(../module.pri)
 QT += printsupport
 
 SOURCES   += cashdialogs.cpp \
+             controldialogs.cpp \
              closingsheet.cpp \
              invoicedialogs.cpp \
              saledialogs.cpp \
@@ -12,6 +13,7 @@ SOURCES   += cashdialogs.cpp \
              servicedialogs.cpp \
              tilldialogs.cpp
 HEADERS   += cashdialogs.h \
+             controldialogs.h \
              closingsheet.h \
              invoicedialogs.h \
              saledialogs.h \

@@ -4,6 +4,9 @@
 #include "sqlcashservice.h"
 #include "sqlsalesservice.h"
 #include "stockledger.h"
+#include "accountledger.h"
+
+#include <customerservice.h>
 
 #include <inventoryservice.h>
 #include <userservice.h>
@@ -265,6 +268,16 @@ qint64 SqlReturnService::writeReturn(const ReturnRequest &r, const ReturnableSal
     if (!exec(head))
         return 0;
     const qint64 id = head.lastInsertId().toLongLong();
+    if (r.method == QLatin1String(PaymentMethod::Account)) {
+        // what went on the account comes off it
+        AccountLedger accounts(m_monitor, m_connectionName, &m_lastError, m_users);
+        AccountLedger::Links links;
+        links.saleId = sale.sale.id;
+        links.returnId = id;
+        if (sale.sale.customerId <= 0
+            || !accounts.customer(sale.sale.customerId, CustomerMovementType::Return, -paid, r.reason.trimmed(), links))
+            return 0;
+    }
 
     QHash<int, Money> costs;
     QSqlQuery cost(db());

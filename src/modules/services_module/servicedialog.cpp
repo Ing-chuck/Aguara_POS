@@ -137,17 +137,31 @@ ServiceDialog::ServiceDialog(ServiceCatalog *services, const ServiceInfo &servic
     form->addRow(tr("Tipo:"), category);
     collects = new QRadioButton(tr("El cliente paga: recargas, facturas, giros que envía"));
     collects->setObjectName(QStringLiteral("serviceCollects"));
-    pays = new QRadioButton(tr("Se entrega al cliente: giros que recibe, retiros"));
+    pays = new QRadioButton(tr("Se entrega al cliente: giros que recibe, retiros de billetera"));
     pays->setObjectName(QStringLiteral("servicePays"));
+    withdraws = new QRadioButton(tr("Extracción con tarjeta: se cobra con tarjeta y se entrega en efectivo"));
+    withdraws->setObjectName(QStringLiteral("serviceWithdraws"));
     auto way = new QButtonGroup(this);
     way->addButton(collects);
     way->addButton(pays);
-    (service.payout ? pays : collects)->setChecked(true);
+    way->addButton(withdraws);
+    (service.withdrawal ? withdraws : service.payout ? pays : collects)->setChecked(true);
     auto ways = new QVBoxLayout;
     ways->setSpacing(4);
     ways->addWidget(collects);
     ways->addWidget(pays);
+    ways->addWidget(withdraws);
     form->addRow(tr("El dinero:"), ways);
+    account = new QComboBox;
+    account->setObjectName(QStringLiteral("serviceAccount"));
+    account->addItem(tr("Ninguno"), 0);
+    for (const ProviderAccount &a : services->accounts(true)) {
+        if (a.active || a.id == service.accountId)
+            account->addItem(a.name, a.id);
+    }
+    account->setCurrentIndex(qMax(0, account->findData(service.accountId)));
+    account->setToolTip(tr("La línea o la cuenta del proveedor que usa: cada operación mueve su saldo."));
+    form->addRow(tr("Saldo que usa:"), account);
     left->addLayout(form);
     left->addWidget(buildMoney());
     left->addStretch();
@@ -187,6 +201,11 @@ ServiceDialog::ServiceDialog(ServiceCatalog *services, const ServiceInfo &servic
     for (QLineEdit *edit : { minAmount, maxAmount, presets, feeFixed, feeRate, commissionFixed, commissionRate })
         connect(edit, &QLineEdit::textChanged, this, &ServiceDialog::updateExample);
     connect(pays, &QRadioButton::toggled, this, &ServiceDialog::updateExample);
+    connect(withdraws, &QRadioButton::toggled, this, [this](bool on) {
+        account->setEnabled(!on);
+        updateExample();
+    });
+    account->setEnabled(!withdraws->isChecked());
     connect(feeEditable, &QCheckBox::toggled, this, &ServiceDialog::updateExample);
     connect(feeVat, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ServiceDialog::updateExample);
     updateExample();
@@ -449,6 +468,8 @@ bool ServiceDialog::collect(ServiceInfo *out, bool quiet)
     s.name = name->text().simplified();
     s.category = category->currentText().simplified();
     s.payout = pays->isChecked();
+    s.withdrawal = withdraws->isChecked();
+    s.accountId = s.withdrawal ? 0 : account->currentData().toLongLong();
     s.feeEditable = feeEditable->isChecked();
     s.feeVatRate = feeVat->currentData().toInt();
     s.fields.clear();
@@ -497,7 +518,10 @@ void ServiceDialog::updateExample()
         amount = s.maxAmount;
     const Money fee = AguaraService::fee(s, amount);
     const MilliMoney commission = AguaraService::commission(s, amount);
-    const QString customer = s.payout
+    const QString customer = s.withdrawal
+        ? tr("el cliente paga %1 con tarjeta y recibe %2 en efectivo").arg(AguaraMoney::formatWithSymbol(amount + fee),
+                                                                           AguaraMoney::formatWithSymbol(amount))
+        : s.payout
         ? tr("el cliente recibe %1").arg(AguaraMoney::formatWithSymbol(amount - fee))
         : tr("el cliente paga %1").arg(AguaraMoney::formatWithSymbol(amount + fee));
     example->setText(tr("Con %1: %2. La tienda gana %3 de cargo y Gs. %4 de comisión.")

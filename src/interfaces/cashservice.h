@@ -2,6 +2,7 @@
 #define CASHSERVICE_H
 
 #include "apiversion.h"
+#include "meterservice.h"
 #include "money.h"
 #include "servicecatalog.h"
 
@@ -15,8 +16,18 @@
 
 namespace CashMovementType {
 constexpr const char *In         = "ingreso";
-constexpr const char *Out        = "egreso";       ///< payments to suppliers, expenses
+constexpr const char *Out        = "egreso";       ///< payments to suppliers, expenses: with a category
 constexpr const char *Withdrawal = "retiro";       ///< cash taken to the safe
+/// Cash handed to another register, and the same cash arriving there: always
+/// in pairs, written together (CashService::transfer()).
+constexpr const char *TransferOut = "transferencia_salida";
+constexpr const char *TransferIn  = "transferencia_entrada";
+/// A customer pays their account or leaves a deposit: in cash, or by a card or
+/// a transfer, which then waits to be reconciled like a sale's.
+constexpr const char *AccountPayment = "cobro_cuenta";
+/// Cash paid to a provider: balance bought for a line, or what the store
+/// collected for it. It goes into the provider's balance.
+constexpr const char *ProviderPayment = "pago_proveedor";
 }
 
 /// How many of one note or coin.
@@ -41,6 +52,20 @@ inline Money countTotal(const CashCount &count)
         total += d.denomination * d.count;
     return total;
 }
+
+/// Money that comes into the register.
+inline bool isIncoming(const QString &type)
+{
+    return type == QLatin1String(CashMovementType::In) || type == QLatin1String(CashMovementType::TransferIn)
+        || type == QLatin1String(CashMovementType::AccountPayment);
+}
+
+/// "Retiro", "Transferencia recibida"...
+AGUARA_EXPORT QString movementName(const QString &type);
+
+/// The expense category that isn't an expense: what the owner takes is profit
+/// leaving, not a cost.
+AGUARA_EXPORT QString ownerCategory();
 
 } // namespace AguaraCash
 
@@ -79,6 +104,29 @@ struct CashMovement {
     Money     amount = 0;           ///< always positive
     QString   reason;
     QString   user;
+    QString   category;             ///< of an expense (egreso)
+    /// Only an account payment can come by something else than cash: then it
+    /// isn't in the drawer, and waits to be reconciled.
+    QString   method = QString::fromLatin1("efectivo");
+    QString   reference;
+    qint64    customerId = 0;       ///< an account payment's
+    QString   customerName;
+    qint64    accountId = 0;        ///< a provider payment's
+    QString   accountName;
+    QString   counterpart;          ///< a transfer's other register
+
+    bool inCash() const { return method == QLatin1String("efectivo"); }
+    /// What it does to the drawer: + in, - out, 0 if not in cash.
+    Money cashEffect() const { return !inCash() ? 0 : AguaraCash::isIncoming(type) ? amount : -amount; }
+    /// "Egreso (Alquiler)", "Transferencia a Caja 2"...
+    AGUARA_EXPORT QString describe() const;
+};
+
+/// How expenses are grouped, for the profit report.
+struct ExpenseCategory {
+    qint64  id = 0;
+    QString name;
+    bool    active = true;
 };
 
 /// Money received with one payment method, net of change.
@@ -130,11 +178,18 @@ struct CashSessionReport {
     QList<ServiceTotal> services;
     Money cashRefunds = 0;
     QList<CashMovement> movements;
-    Money cashIn = 0;
-    Money cashOut = 0;              ///< expenses and withdrawals
+    Money cashIn = 0;               ///< movements in cash
+    Money cashOut = 0;              ///< expenses, withdrawals, transfers and provider payments
+    /// Cash handed over for cards (SaleTotals::withdrawals): part of the
+    /// payments' change, so already in expectedCash.
+    Money withdrawals = 0;
     Money expectedCash = 0;
     CashCount openingCount;
     CashCount closingCount;
+    /// What the register's lines said at closing, against the system.
+    QList<BalanceCheck> balanceChecks;
+    /// The register's counters at closing: copies made, sold and the difference.
+    QList<MeterCheck> meterChecks;
 };
 
 enum class CloseResult {
@@ -161,9 +216,32 @@ public:
     /// `count` is the opening float. Returns false if a session is open.
     virtual bool openSession(const CashCount &count) = 0;
 
-    /// CashMovementType, amount > 0, reason required. Check caja.movimientos first.
-    virtual bool addMovement(const char *type, Money amount, const QString &reason) = 0;
+    /// In, Out or Withdrawal, amount > 0, reason required. An expense (Out)
+    /// takes one of expenseCategories(). Check caja.movimientos first.
+    virtual bool addMovement(const char *type, Money amount, const QString &reason,
+                             const QString &category = QString()) = 0;
     virtual QList<CashMovement> movements(qint64 sessionId) const = 0;
+
+    /// The other registers with an open session: where cash can go.
+    virtual QList<CashRegister> openRegisters() const = 0;
+    /// Cash from this register's session to the open session of another,
+    /// both sides at once. Check caja.transferir first.
+    virtual bool transfer(qint64 toRegisterId, Money amount, const QString &reason) = 0;
+
+    /// Cash paid from the drawer to a provider: `credited` goes into its
+    /// balance, and may be more than `paid` (balance bought at a discount).
+    /// Check caja.pago_proveedor first.
+    virtual bool payProvider(qint64 accountId, Money paid, Money credited, const QString &note) = 0;
+    /// A customer pays their account, or leaves a deposit: `method` is cash or
+    /// one of SalesService::paymentMethods(), with its code if it needs one.
+    /// Returns the movement's id. Check caja.cobrar_cuenta first.
+    virtual qint64 receiveAccountPayment(qint64 customerId, const QString &method, Money amount,
+                                         const QString &reference, const QString &note) = 0;
+
+    /// By name. Without `inactive`, those in use.
+    virtual QList<ExpenseCategory> expenseCategories(bool inactive = false) const = 0;
+    /// New (id 0) or changed. Check caja.categorias first.
+    virtual bool saveExpenseCategory(const ExpenseCategory &category) = 0;
 
     /// Close if `count` matches the expected cash to the guaraní. A failed
     /// count is recorded in the audit log.

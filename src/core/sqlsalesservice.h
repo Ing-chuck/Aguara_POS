@@ -74,7 +74,7 @@ private:
 
     bool validate(const SaleDraft &draft, const SaleTotals &totals) const;
     bool validateArticles(const SaleDraft &draft) const;
-    bool checkMethods(const QList<SalePayment> &payments) const;
+    bool checkMethods(const SaleDraft &draft, const QList<SalePayment> &payments) const;
     bool settle(const QList<SalePayment> &payments, SaleTotals *totals, QList<SalePayment> *settled) const;
     qint64 nextNumber(qint64 registerId);
     qint64 claimNumber(qint64 registerId, qint64 number);

@@ -244,6 +244,10 @@ QByteArray SaleJson::fromDraft(const SaleDraft &draft)
             service[QStringLiteral("name")] = s.name;
             service[QStringLiteral("category")] = s.category;
             service[QStringLiteral("payout")] = s.payout;
+            if (s.withdrawal)
+                service[QStringLiteral("withdrawal")] = true;
+            if (s.accountId != 0)
+                service[QStringLiteral("account")] = QString::number(s.accountId);
             service[QStringLiteral("amount")] = QString::number(s.amount);
             service[QStringLiteral("fee")] = QString::number(s.fee);
             service[QStringLiteral("feeVatRate")] = s.feeVatRate;
@@ -295,6 +299,8 @@ SaleDraft SaleJson::toDraft(const QByteArray &json)
             s.name = service.value(QStringLiteral("name")).toString();
             s.category = service.value(QStringLiteral("category")).toString();
             s.payout = service.value(QStringLiteral("payout")).toBool();
+            s.withdrawal = service.value(QStringLiteral("withdrawal")).toBool();
+            s.accountId = service.value(QStringLiteral("account")).toString().toLongLong();
             s.amount = service.value(QStringLiteral("amount")).toString().toLongLong();
             s.fee = service.value(QStringLiteral("fee")).toString().toLongLong();
             s.feeVatRate = service.value(QStringLiteral("feeVatRate")).toInt();

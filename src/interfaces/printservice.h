@@ -9,6 +9,8 @@ struct ReturnRecord;
 #include <QStringList>
 #include <QtPlugin>
 
+#include <optional>
+
 /// One line of a receipt. Whoever writes it doesn't know the paper: the
 /// printer's width decides what wraps.
 struct ReceiptLine {
@@ -77,8 +79,8 @@ enum class PrinterKind {
     System      ///< any other printer, through its Windows driver: no drawer
 };
 
-/// How this computer prints. Each computer has its own printer, so this is
-/// kept in its aguara.ini and not in the database.
+/// How this computer prints, on one of its printers. Each computer has its
+/// own, so this is kept in its aguara.ini and not in the database.
 struct PrinterSettings {
     PrinterKind kind = PrinterKind::None;
     QString name;                   ///< the Windows printer
@@ -98,13 +100,22 @@ public:
     virtual StoreInfo storeInfo() const = 0;
     virtual bool saveStoreInfo(const StoreInfo &store) = 0;
 
+    /// The tickets' printer: sales, returns, closings, and the drawer hangs from it.
     virtual PrinterSettings printerSettings() const = 0;
     virtual void savePrinterSettings(const PrinterSettings &settings) = 0;
+    /// Where the facturas print: their own printer if this computer has one,
+    /// or else the tickets' (an A4 page, or the duplicate on a second roll).
+    virtual PrinterSettings invoicePrinterSettings() const = 0;
+    /// Whether the facturas have their own printer.
+    virtual bool hasInvoicePrinter() const = 0;
+    /// std::nullopt, or a kind None: the facturas go to the tickets' printer.
+    virtual void saveInvoicePrinterSettings(const std::optional<PrinterSettings> &settings) = 0;
     /// The printers installed in Windows.
     virtual QStringList printers() const = 0;
 
     /// A sale was just charged: its ticket, and the drawer if cash came in, as
     /// this computer's settings say. Without a printer there's nothing to do.
+    /// A factura goes to invoicePrinterSettings(), the drawer always to the tickets' printer.
     virtual bool finishSale(qint64 saleId) = 0;
 
     /// The sale's ticket. The first one that gets printed is the original;
@@ -112,7 +123,8 @@ public:
     /// first. Recorded in the audit log. A voided sale isn't printed.
     /// A sale with a factura prints the factura: the first time the original
     /// for the customer and, if StoreInfo::invoiceCopy, the copy for the tax
-    /// archive; later ones say "No válido para crédito fiscal".
+    /// archive; later ones say "No válido para crédito fiscal". Each one on its
+    /// own printer, as finishSale().
     virtual bool printSale(qint64 saleId) = 0;
     /// The same ticket as a PDF file.
     virtual bool saveSalePdf(qint64 saleId, const QString &fileName) = 0;

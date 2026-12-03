@@ -179,7 +179,7 @@ def general():
 
 # ---------------------------------------------------------------- the core
 def core():
-    s = Sheet(1300, 930)
+    s = Sheet(1300, 1010)
     s.title('Estructura del core', 'src/core por capas: cada una usa la de abajo.')
 
     def band(y, h, name, boxes, per_row=None, foot=0):
@@ -203,7 +203,7 @@ def core():
     band(235, 120, 'Para los módulos', [
         ('CoreHost', 'implementa AguaraHost: registro de servicios y avisos'),
         ('LowStockWatcher', 'aviso de stock bajo al cambiar el stock')])
-    band(385, 210, 'Servicios', [
+    band(385, 290, 'Servicios', [
         ('SqlProductService', 'artículos, marcas, rubros'),
         ('SqlInventoryService', 'compras, recuentos, proveedores'),
         ('SqlUserService', 'usuarios, permisos, auditoría'),
@@ -214,22 +214,24 @@ def core():
         ('SqlReturnService', 'devoluciones, notas de crédito'),
         ('SqlReportService', 'reportes, CSV y PDF'),
         ('SqlPromotionService', 'promociones'),
-        ('SqlServiceCatalog', 'servicios'),
-        ('SqlInvoiceService', 'timbrados de las facturas')], per_row=6, foot=26)
-    s.text(60, 584, 'Sales usa Product y Cash. Return y Print usan Sales y Cash. Inventory y Report usan Product.',
+        ('SqlServiceCatalog', 'servicios y saldos'),
+        ('SqlInvoiceService', 'timbrados de las facturas'),
+        ('SqlMeterService', 'contadores')], per_row=5, foot=26)
+    s.text(60, 664, 'Sales usa Product y Cash. Return y Print usan Sales y Cash. Inventory y Report usan Product.',
            12, False, MUTED)
-    band(615, 105, 'Piezas de los servicios', [
+    band(695, 105, 'Piezas de los servicios', [
         ('StockLedger', 'único que cambia productos.stock'),
+        ('AccountLedger', 'saldos de proveedores y clientes'),
         ('SaleOutbox', 'la cola local, en SQLite'),
         ('EscPos', 'arma los tickets'),
         ('PasswordHash', 'PBKDF2-SHA256')])
-    band(750, 105, 'Datos', [
+    band(830, 105, 'Datos', [
         ('ConnectionMonitor', 'detecta cortes y reconecta'),
         ('Database', 'abre la base y aplica migraciones'),
         ('Backup', 'copia de seguridad diaria')])
-    s.text(40, 885, 'En todas las capas: logging (registro), errors (mensajes para el usuario) e InactivityWatcher '
+    s.text(40, 965, 'En todas las capas: logging (registro), errors (mensajes para el usuario) e InactivityWatcher '
                     '(bloqueo por inactividad).', 12, False, MUTED)
-    for y0, y1 in ((205, 235), (355, 385), (595, 615), (720, 750)):
+    for y0, y1 in ((205, 235), (355, 385), (675, 695), (800, 830)):
         s.line([(650, y0), (650, y1)], color=ACCENT)
     s.save(HERE / 'estructura-del-core')
 
@@ -338,12 +340,14 @@ GROUPS = [
                                 ['productos', 'compras'],
                                 ['codigos_barras', 'precios_historial', 'stock_movimientos', 'compra_items'],
                                 ['lotes', 'promociones', 'promocion_reglas']]),
-    ('Caja, ventas y devoluciones', [['cajas', 'clientes', 'modos_de_pago'],
+    ('Caja, ventas y devoluciones', [['cajas', 'clientes', 'modos_de_pago', 'categorias_gasto'],
                                      ['sesiones_caja', 'ventas_espera'],
                                      ['sesion_conteos', 'caja_movimientos', 'ventas'],
                                      ['ventas_items', 'ventas_pagos', 'devoluciones'],
-                                     ['devoluciones_items', 'notas_credito', 'timbrados']]),
-    ('Servicios', [['servicios', 'servicio_campos', 'ventas_servicios']]),
+                                     ['devoluciones_items', 'notas_credito', 'timbrados', 'cliente_movimientos']]),
+    ('Servicios, saldos y contadores', [['proveedor_cuentas', 'servicios', 'contadores'],
+                                        ['proveedor_movimientos', 'proveedor_controles', 'servicio_campos'],
+                                        ['ventas_servicios', 'contador_productos', 'contador_lecturas']]),
     ('Sistema', [['configuracion', 'schema_migrations']]),
 ]
 

@@ -1,17 +1,12 @@
 #include "printersettingsdialog.h"
 
 #include <aguarastyle.h>
-#include <customerservice.h>
-#include <formcheck.h>
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
-#include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -19,17 +14,17 @@
 PrinterSettingsDialog::PrinterSettingsDialog(PrintService *print, QWidget *parent)
     : QDialog(parent), print(print)
 {
-    setWindowTitle(tr("Impresora y comercio"));
+    setWindowTitle(tr("Impresoras"));
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(24, 20, 24, 18);
     layout->setSpacing(12);
-    auto title = new QLabel(tr("Impresora y comercio"));
+    auto title = new QLabel(tr("Impresoras de este equipo"));
     AguaraStyle::setRole(title, AguaraStyle::Title);
     layout->addWidget(title);
 
     auto tabs = new QTabWidget;
-    tabs->addTab(buildPrinterPage(print->printerSettings()), tr("Impresora de este equipo"));
-    tabs->addTab(buildStorePage(print->storeInfo()), tr("Datos del comercio"));
+    tabs->addTab(buildTicketPage(print->printerSettings()), tr("Tickets"));
+    tabs->addTab(buildInvoicePage(print->invoicePrinterSettings(), print->hasInvoicePrinter()), tr("Facturas"));
     layout->addWidget(tabs, 1);
 
     status = new QLabel;
@@ -52,27 +47,43 @@ PrinterSettingsDialog::PrinterSettingsDialog(PrintService *print, QWidget *paren
     resize(540, sizeHint().height());
 }
 
-QWidget *PrinterSettingsDialog::buildPrinterPage(const PrinterSettings &s)
+void PrinterSettingsDialog::buildCommon(Page &page, const QString &prefix, const PrinterSettings &s)
 {
-    kind = new QComboBox;
-    kind->setObjectName(QStringLiteral("printerKind"));
-    kind->addItem(tr("Sin impresora"), int(PrinterKind::None));
-    kind->addItem(tr("Térmica de tickets (ESC/POS)"), int(PrinterKind::Thermal));
-    kind->addItem(tr("Impresora común (A4)"), int(PrinterKind::System));
-    kind->setCurrentIndex(kind->findData(int(s.kind)));
+    page.name = new QComboBox;
+    page.name->setObjectName(prefix + QStringLiteral("Name"));
+    page.name->addItems(print->printers());
+    if (!s.name.isEmpty() && page.name->findText(s.name) < 0)
+        page.name->addItem(s.name);         // unplugged today: don't lose it
+    page.name->setCurrentText(s.name);
 
-    printerName = new QComboBox;
-    printerName->setObjectName(QStringLiteral("printerName"));
-    printerName->addItems(print->printers());
-    if (!s.name.isEmpty() && printerName->findText(s.name) < 0)
-        printerName->addItem(s.name);       // unplugged today: don't lose it
-    printerName->setCurrentText(s.name);
+    page.paper = new QComboBox;
+    page.paper->setObjectName(prefix + QStringLiteral("Paper"));
+    page.paper->addItem(tr("80 mm (48 columnas)"), 48);
+    page.paper->addItem(tr("58 mm (32 columnas)"), 32);
+    page.paper->setCurrentIndex(qMax(0, page.paper->findData(s.columns)));
 
-    paper = new QComboBox;
-    paper->setObjectName(QStringLiteral("printerPaper"));
-    paper->addItem(tr("80 mm (48 columnas)"), 48);
-    paper->addItem(tr("58 mm (32 columnas)"), 32);
-    paper->setCurrentIndex(qMax(0, paper->findData(s.columns)));
+    page.cut = new QCheckBox(tr("Cortar el papel"));
+    page.cut->setObjectName(prefix + QStringLiteral("Cut"));
+    page.cut->setChecked(s.cut);
+
+    page.test = new QPushButton(tr("Imprimir prueba"));
+    page.test->setObjectName(prefix + QStringLiteral("Test"));
+    page.test->setAutoDefault(false);
+
+    connect(page.kind, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PrinterSettingsDialog::updateOptions);
+    const Page *which = &page;
+    connect(page.test, &QPushButton::clicked, this, [this, which]() { testPrint(*which); });
+}
+
+QWidget *PrinterSettingsDialog::buildTicketPage(const PrinterSettings &s)
+{
+    tickets.kind = new QComboBox;
+    tickets.kind->setObjectName(QStringLiteral("printerKind"));
+    tickets.kind->addItem(tr("Sin impresora"), int(PrinterKind::None));
+    tickets.kind->addItem(tr("Térmica de tickets (ESC/POS)"), int(PrinterKind::Thermal));
+    tickets.kind->addItem(tr("Impresora común (A4)"), int(PrinterKind::System));
+    tickets.kind->setCurrentIndex(tickets.kind->findData(int(s.kind)));
+    buildCommon(tickets, QStringLiteral("printer"), s);
 
     everySale = new QCheckBox(tr("Imprimir el ticket de cada venta"));
     everySale->setObjectName(QStringLiteral("printerEverySale"));
@@ -80,89 +91,94 @@ QWidget *PrinterSettingsDialog::buildPrinterPage(const PrinterSettings &s)
     openDrawer = new QCheckBox(tr("Abrir el cajón al cobrar en efectivo"));
     openDrawer->setObjectName(QStringLiteral("printerOpenDrawer"));
     openDrawer->setChecked(s.openDrawerOnCash);
-    cut = new QCheckBox(tr("Cortar el papel"));
-    cut->setObjectName(QStringLiteral("printerCut"));
-    cut->setChecked(s.cut);
-
-    testButton = new QPushButton(tr("Imprimir prueba"));
-    testButton->setObjectName(QStringLiteral("printerTest"));
-    testButton->setAutoDefault(false);
 
     auto page = new QWidget;
     auto form = new QFormLayout(page);
     form->setHorizontalSpacing(12);
     form->setVerticalSpacing(10);
-    form->addRow(tr("Tipo:"), kind);
-    form->addRow(tr("Impresora:"), printerName);
-    form->addRow(tr("Papel:"), paper);
+    form->addRow(tr("Tipo:"), tickets.kind);
+    form->addRow(tr("Impresora:"), tickets.name);
+    form->addRow(tr("Papel:"), tickets.paper);
     form->addRow(QString(), everySale);
     form->addRow(QString(), openDrawer);
-    form->addRow(QString(), cut);
-    form->addRow(QString(), testButton);
-
-    connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &PrinterSettingsDialog::updateOptions);
-    connect(testButton, &QPushButton::clicked, this, &PrinterSettingsDialog::testPrint);
+    form->addRow(QString(), tickets.cut);
+    form->addRow(QString(), tickets.test);
     return page;
 }
 
-QWidget *PrinterSettingsDialog::buildStorePage(const StoreInfo &store)
+QWidget *PrinterSettingsDialog::buildInvoicePage(const PrinterSettings &s, bool own)
 {
-    storeName = new QLineEdit(store.name);
-    storeName->setObjectName(QStringLiteral("storeName"));
-    ruc = new QLineEdit(store.ruc);
-    ruc->setObjectName(QStringLiteral("storeRuc"));
-    address = new QLineEdit(store.address);
-    address->setObjectName(QStringLiteral("storeAddress"));
-    phone = new QLineEdit(store.phone);
-    phone->setObjectName(QStringLiteral("storePhone"));
-    footer = new QPlainTextEdit(store.footer);
-    footer->setObjectName(QStringLiteral("storeFooter"));
-    footer->setPlaceholderText(tr("¡Gracias por su compra!"));
-    footer->setTabChangesFocus(true);
-    footer->setMaximumHeight(72);
+    invoices.kind = new QComboBox;
+    invoices.kind->setObjectName(QStringLiteral("invoicePrinterKind"));
+    invoices.kind->addItem(tr("La misma impresora de los tickets"), int(PrinterKind::None));
+    invoices.kind->addItem(tr("Térmica (ESC/POS)"), int(PrinterKind::Thermal));
+    invoices.kind->addItem(tr("Impresora común (A4)"), int(PrinterKind::System));
+    invoices.kind->setCurrentIndex(invoices.kind->findData(int(own ? s.kind : PrinterKind::None)));
+    PrinterSettings shown = s;
+    if (!own)
+        shown = PrinterSettings();          // the tickets' are on their own page
+    buildCommon(invoices, QStringLiteral("invoicePrinter"), shown);
+
+    invoiceHint = new QLabel;
+    invoiceHint->setObjectName(QStringLiteral("invoicePrinterHint"));
+    invoiceHint->setWordWrap(true);
+    AguaraStyle::setRole(invoiceHint, AguaraStyle::Muted);
 
     auto page = new QWidget;
     auto form = new QFormLayout(page);
     form->setHorizontalSpacing(12);
     form->setVerticalSpacing(10);
-    form->addRow(AguaraForm::required(tr("Nombre:")), storeName);
-    form->addRow(tr("RUC:"), ruc);
-    form->addRow(tr("Dirección:"), address);
-    form->addRow(tr("Teléfono:"), phone);
-    form->addRow(tr("Pie del ticket:"), footer);
-    form->addRow(QString(), AguaraForm::requiredNote());
+    form->addRow(tr("Imprimir en:"), invoices.kind);
+    form->addRow(tr("Impresora:"), invoices.name);
+    form->addRow(tr("Papel:"), invoices.paper);
+    form->addRow(QString(), invoices.cut);
+    form->addRow(QString(), invoices.test);
+    form->addRow(QString(), invoiceHint);
     return page;
 }
 
-PrinterSettings PrinterSettingsDialog::settings() const
+PrinterSettings PrinterSettingsDialog::settings(const Page &page) const
 {
     PrinterSettings s;
-    s.kind = PrinterKind(kind->currentData().toInt());
-    s.name = printerName->currentText();
-    s.columns = paper->currentData().toInt();
-    s.printEverySale = everySale->isChecked();
-    s.openDrawerOnCash = openDrawer->isChecked();
-    s.cut = cut->isChecked();
+    s.kind = PrinterKind(page.kind->currentData().toInt());
+    s.name = page.name->currentText();
+    s.columns = page.paper->currentData().toInt();
+    s.cut = page.cut->isChecked();
+    if (&page == &tickets) {
+        s.printEverySale = everySale->isChecked();
+        s.openDrawerOnCash = openDrawer->isChecked();
+    }
     return s;
 }
 
 void PrinterSettingsDialog::updateOptions()
 {
-    const auto selected = PrinterKind(kind->currentData().toInt());
-    const bool thermal = selected == PrinterKind::Thermal;
-    const bool printing = selected != PrinterKind::None;
-    printerName->setEnabled(printing);
-    everySale->setEnabled(printing);
-    testButton->setEnabled(printing);
-    paper->setEnabled(thermal);
-    openDrawer->setEnabled(thermal);        // the drawer hangs from the thermal printer
-    cut->setEnabled(thermal);
+    for (const Page *page : { &tickets, &invoices }) {
+        const auto selected = PrinterKind(page->kind->currentData().toInt());
+        const bool printing = selected != PrinterKind::None;
+        page->name->setEnabled(printing);
+        page->test->setEnabled(printing);
+        page->paper->setEnabled(selected == PrinterKind::Thermal);
+        page->cut->setEnabled(selected == PrinterKind::Thermal);
+    }
+    const auto ticketKind = PrinterKind(tickets.kind->currentData().toInt());
+    everySale->setEnabled(ticketKind != PrinterKind::None);
+    openDrawer->setEnabled(ticketKind == PrinterKind::Thermal);     // the drawer hangs from the thermal printer
+
+    const bool own = PrinterKind(invoices.kind->currentData().toInt()) != PrinterKind::None;
+    if (own)
+        invoiceHint->setText(tr("Cada factura sale siempre en esta impresora, con su duplicado si así se eligió en "
+                                "Facturación. El cajón sigue abriéndose desde la impresora de tickets."));
+    else if (ticketKind == PrinterKind::None)
+        invoiceHint->setText(tr("Sin impresora de tickets, las facturas de este equipo no van a salir."));
+    else
+        invoiceHint->setText(tr("Las facturas salen en la impresora de tickets, aunque no se imprima cada venta."));
 }
 
-void PrinterSettingsDialog::testPrint()
+void PrinterSettingsDialog::testPrint(const Page &page)
 {
-    if (print->printTest(settings()))
-        showStatus(tr("Prueba enviada a %1.").arg(printerName->currentText()), AguaraStyle::Success);
+    if (print->printTest(settings(page)))
+        showStatus(tr("Prueba enviada a %1.").arg(page.name->currentText()), AguaraStyle::Success);
     else
         showStatus(print->lastError(), AguaraStyle::Error);
 }
@@ -174,41 +190,22 @@ void PrinterSettingsDialog::showStatus(const QString &text, const char *role)
     status->show();
 }
 
+bool PrinterSettingsDialog::refuseWithoutName(const Page &page, QWidget *tab)
+{
+    if (PrinterKind(page.kind->currentData().toInt()) == PrinterKind::None || !page.name->currentText().isEmpty())
+        return false;
+    findChild<QTabWidget *>()->setCurrentWidget(tab);
+    showStatus(tr("Elija la impresora."), AguaraStyle::Error);
+    page.name->setFocus();
+    return true;
+}
+
 void PrinterSettingsDialog::accept()
 {
-    const PrinterSettings chosen = settings();
-    if (chosen.kind != PrinterKind::None && chosen.name.isEmpty()) {
-        showStatus(tr("Elija la impresora."), AguaraStyle::Error);
+    auto tabs = findChild<QTabWidget *>();
+    if (refuseWithoutName(tickets, tabs->widget(0)) || refuseWithoutName(invoices, tabs->widget(1)))
         return;
-    }
-    const auto refuse = [this](QLineEdit *field, const QString &text) {
-        findChild<QTabWidget *>()->setCurrentWidget(field->parentWidget());
-        showStatus(text, AguaraStyle::Error);
-        field->setFocus();
-        field->selectAll();
-    };
-    if (storeName->text().trimmed().isEmpty()) {
-        refuse(storeName, tr("Escriba el nombre del comercio: encabeza los tickets."));
-        return;
-    }
-    if (!ruc->text().trimmed().isEmpty() && !AguaraCustomer::validRuc(ruc->text().trimmed())) {
-        refuse(ruc, tr("El RUC no es válido: revise el número y su dígito verificador (80009735-1)."));
-        return;
-    }
-    if (!AguaraForm::validPhone(phone->text())) {
-        refuse(phone, tr("El teléfono lleva solo números, por ejemplo 021 555 123."));
-        return;
-    }
-    StoreInfo store = print->storeInfo();      // what the factura adds stays as it is
-    store.name = storeName->text();
-    store.ruc = ruc->text();
-    store.address = address->text();
-    store.phone = phone->text();
-    store.footer = footer->toPlainText();
-    if (!print->saveStoreInfo(store)) {
-        showStatus(print->lastError(), AguaraStyle::Error);
-        return;
-    }
-    print->savePrinterSettings(chosen);
+    print->savePrinterSettings(settings(tickets));
+    print->saveInvoicePrinterSettings(settings(invoices));      // a kind None: the tickets' printer
     QDialog::accept();
 }

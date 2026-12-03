@@ -9,6 +9,7 @@
 #include <QSqlDatabase>
 
 class ConnectionMonitor;
+class MeterService;
 class QSqlQuery;
 class SqlProductService;
 class UserService;
@@ -27,6 +28,8 @@ public:
 
     /// Needed by the audit report (may stay null: the report comes out empty).
     void setUsers(UserService *users) { m_users = users; }
+    /// Where the copier report reads its counters (may stay null).
+    void setMeters(MeterService *meters) { m_meters = meters; }
 
     QList<ReportDefinition> reports() const override;
     std::optional<ReportResult> run(const QString &id, const ReportFilter &filter) override;
@@ -88,11 +91,21 @@ private:
     bool salesBook(const ReportFilter &f, ReportResult *r);
     bool invoicesIssued(const ReportFilter &f, ReportResult *r);
     bool auditLog(const ReportFilter &f, ReportResult *r);
+    bool dailyCash(const ReportFilter &f, ReportResult *r);
+    bool expensesByCategory(const ReportFilter &f, ReportResult *r);
+    bool profit(const ReportFilter &f, ReportResult *r);
+    bool commissionsByMonth(const ReportFilter &f, ReportResult *r);
+    bool providerBalances(const ReportFilter &f, ReportResult *r);
+    bool providerMovements(const ReportFilter &f, ReportResult *r);
+    bool customerBalances(const ReportFilter &f, ReportResult *r);
+    bool customerStatement(const ReportFilter &f, ReportResult *r);
+    bool meterReport(const ReportFilter &f, ReportResult *r);
 
     ConnectionMonitor *m_monitor;
     SqlProductService *m_products;
     QString m_connectionName;
     UserService *m_users = nullptr;
+    MeterService *m_meters = nullptr;
     QList<ReportProvider *> m_providers;
     mutable QString m_lastError;
 };

@@ -9,13 +9,11 @@ QT_BEGIN_NAMESPACE
 class QCheckBox;
 class QComboBox;
 class QLabel;
-class QLineEdit;
-class QPlainTextEdit;
 class QPushButton;
 QT_END_NAMESPACE
 
-/// Preferencias > Impresora y comercio: this computer's printer, and the
-/// store's data, which every register shares.
+/// Preferencias > Impresoras: this computer's printers, one for the tickets
+/// and, if the facturas don't go to the same one, one for the facturas.
 class PrinterSettingsDialog : public QDialog
 {
     Q_OBJECT
@@ -25,26 +23,30 @@ public:
     void accept() override;
 
 private:
-    QWidget *buildPrinterPage(const PrinterSettings &settings);
-    QWidget *buildStorePage(const StoreInfo &store);
-    PrinterSettings settings() const;
+    /// What both pages have.
+    struct Page {
+        QComboBox *kind = nullptr;
+        QComboBox *name = nullptr;
+        QComboBox *paper = nullptr;
+        QCheckBox *cut = nullptr;
+        QPushButton *test = nullptr;
+    };
+
+    QWidget *buildTicketPage(const PrinterSettings &settings);
+    QWidget *buildInvoicePage(const PrinterSettings &settings, bool own);
+    void buildCommon(Page &page, const QString &prefix, const PrinterSettings &settings);
+    PrinterSettings settings(const Page &page) const;
     void updateOptions();
-    void testPrint();
+    void testPrint(const Page &page);
+    bool refuseWithoutName(const Page &page, QWidget *tab);
     void showStatus(const QString &text, const char *role);
 
     PrintService *print;
-    QComboBox *kind;
-    QComboBox *printerName;
-    QComboBox *paper;
+    Page tickets;
+    Page invoices;
     QCheckBox *everySale;
     QCheckBox *openDrawer;
-    QCheckBox *cut;
-    QPushButton *testButton;
-    QLineEdit *storeName;
-    QLineEdit *ruc;
-    QLineEdit *address;
-    QLineEdit *phone;
-    QPlainTextEdit *footer;
+    QLabel *invoiceHint;
     QLabel *status;
 };
 

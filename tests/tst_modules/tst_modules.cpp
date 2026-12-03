@@ -98,6 +98,9 @@ private slots:
     void servicesPage();
     void ticketOrFactura();
     void invoiceSettings();
+    void tillMovesCashAndAccounts();
+    void withdrawalAndAccountAtThePayment();
+    void balancesCountersAndCustomerAccounts();
     void goodArticlesDontAsk();
     void scanningProblemsStayOnThePage();
     void quantityPrefixAndRepeatedScans();
@@ -2193,6 +2196,252 @@ void tst_Modules::aGiroReceivedHandsMoneyOut()
     press(Qt::Key_F12);                                 // no dialog opens
     QCOMPARE(label("saleMessage")->text(), QStringLiteral("El efectivo de la caja no alcanza para entregar Gs. 49.000."));
     QCOMPARE(saleLines()->rowCount(), 1);               // the sale waits on the screen
+}
+
+/// Cash to another register, balance bought for a line, a customer's deposit,
+/// and the lines and counters at closing.
+void tst_Modules::tillMovesCashAndAccounts()
+{
+    QVERIFY(showSales());
+    QVERIFY(m_users->login(QStringLiteral("encargado"), QStringLiteral("clave123")));
+    QVERIFY(openTill(2));                                   // 200.000
+    PrinterSettings thermal;
+    thermal.kind = PrinterKind::Thermal;
+    thermal.name = QStringLiteral("TM-T20");
+    thermal.openDrawerOnCash = false;
+    m_core.print->savePrinterSettings(thermal);
+    SqlCashService other(m_core.monitor.get(), QStringLiteral("PC-CAJA-2"));
+    QVERIFY(other.openSession(CashCount()));
+
+    whenDialogOpens([](QDialog *transfer) {
+        QCOMPARE(transfer->findChild<QComboBox *>(QStringLiteral("transferRegister"))->count(), 1);
+        transfer->findChild<QLineEdit *>(QStringLiteral("transferAmount"))->setText(QStringLiteral("20.000"));
+        transfer->findChild<QLineEdit *>(QStringLiteral("transferReason"))->setText(QStringLiteral("cambio"));
+        transfer->accept();
+    });
+    trigger("actionTransfer");
+    QCOMPARE(label("saleMessage")->text(), QStringLiteral("Transferidos Gs. 20.000 a Caja 2."));
+    QCOMPARE(other.sessionReport(other.currentSession()->id)->expectedCash, Money(20000));
+
+    ProviderAccount tigo;
+    tigo.name = QStringLiteral("Tigo 1");
+    tigo.registerId = m_core.cash->currentRegister().id;
+    tigo.id = m_core.services->saveAccount(tigo);
+    QVERIFY(tigo.id);
+    whenDialogOpens([](QDialog *pay) {
+        typeByHand(pay->findChild<QLineEdit *>(QStringLiteral("providerPaid")), QStringLiteral("30000"));
+        QCOMPARE(pay->findChild<QLineEdit *>(QStringLiteral("providerCredited"))->text(), QStringLiteral("30000"));
+        pay->findChild<QLineEdit *>(QStringLiteral("providerCredited"))->setText(QStringLiteral("31.500"));
+        pay->accept();
+    });
+    trigger("actionProviderPayment");
+    QCOMPARE(m_core.services->accounts().first().balance, Money(31500));
+
+    Customer rosa;
+    rosa.name = QStringLiteral("DOÑA ROSA");
+    QVERIFY(m_core.customers->saveCustomer(rosa));
+    const int printed = m_core.printed.size();
+    whenDialogOpens([](QDialog *pay) {
+        whenDialogOpens([](QDialog *pick) { pick->accept(); });
+        pay->findChild<QPushButton *>(QStringLiteral("accountPick"))->click();
+        QCOMPARE(pay->findChild<QLabel *>(QStringLiteral("accountCustomer"))->text(), QStringLiteral("DOÑA ROSA"));
+        pay->findChild<QLineEdit *>(QStringLiteral("accountAmount"))->setText(QStringLiteral("15.000"));
+        pay->accept();
+    });
+    trigger("actionAccountPayment");
+    QCOMPARE(label("saleMessage")->text(), QStringLiteral("Cobro de Gs. 15.000 a DOÑA ROSA registrado."));
+    QCOMPARE(m_core.printed.size(), printed + 1);           // the receipt
+    QVERIFY(m_core.printed.last().contains("RECIBO DE PAGO A CUENTA"));       // bytes: ESC/POS has NULs
+    QCOMPARE(m_core.customers->customers(QStringLiteral("rosa")).first().balance, Money(-15000));
+
+    // an expense takes its category
+    whenDialogOpens([](QDialog *movement) {
+        movement->findChild<QComboBox *>(QStringLiteral("movementType"))->setCurrentIndex(1);
+        auto category = movement->findChild<QComboBox *>(QStringLiteral("movementCategory"));
+        QVERIFY(category->isVisible());
+        movement->findChild<QLineEdit *>(QStringLiteral("movementAmount"))->setText(QStringLiteral("5.000"));
+        movement->findChild<QLineEdit *>(QStringLiteral("movementReason"))->setText(QStringLiteral("agua"));
+        movement->accept();
+        QVERIFY(movement->isVisible());                     // no category yet
+        category->setCurrentText(QStringLiteral("Agua"));
+        movement->accept();
+    });
+    trigger("actionCashMovement");
+    const qint64 sessionId = m_core.cash->currentSession()->id;
+    QCOMPARE(m_core.cash->movements(sessionId).last().category, QStringLiteral("Agua"));
+
+    // closing: 200.000 - 20.000 - 30.000 + 15.000 - 5.000, then the line and the counter
+    Meter copier;
+    copier.name = QStringLiteral("Toshiba");
+    copier.registerId = m_core.cash->currentRegister().id;
+    copier.articles = QStringList{ QStringLiteral("7840002") };
+    copier.id = m_core.meters->saveMeter(copier);
+    QVERIFY(copier.id);
+    QVERIFY(m_core.meters->addReading(copier.id, 1000, 0, 0, QString()));
+    bool controlsAsked = false;
+    whenDialogOpens([&](QDialog *count) {
+        count->findChild<QSpinBox *>(QStringLiteral("countSpin_100000"))->setValue(1);
+        count->findChild<QSpinBox *>(QStringLiteral("countSpin_50000"))->setValue(1);
+        count->findChild<QSpinBox *>(QStringLiteral("countSpin_10000"))->setValue(1);
+        whenDialogOpens([&](QDialog *controls) {
+            controlsAsked = true;
+            controls->findChild<QLineEdit *>(QStringLiteral("check_%1").arg(tigo.id))->setText(QStringLiteral("31.000"));
+            controls->findChild<QLineEdit *>(QStringLiteral("meter_%1").arg(copier.id))->setText(QStringLiteral("1.010"));
+            whenDialogOpens([](QDialog *done) { done->reject(); });
+            controls->accept();
+        });
+        count->accept();
+    });
+    trigger("actionCloseRegister");
+    QVERIFY(controlsAsked);
+    QVERIFY(!m_core.cash->currentSession());
+    const std::optional<CashSessionReport> report = m_core.cash->sessionReport(sessionId);
+    QCOMPARE(report->session.difference, Money(0));
+    QCOMPARE(report->balanceChecks.size(), 1);
+    QCOMPARE(report->balanceChecks.first().difference(), Money(-500));
+    QCOMPARE(report->meterChecks.size(), 1);
+    QCOMPARE(report->meterChecks.first().made(), qint64(10));
+}
+
+/// A cash withdrawal paid by card, and a sale on the customer's account.
+void tst_Modules::withdrawalAndAccountAtThePayment()
+{
+    QVERIFY(showSales());
+    QVERIFY(m_users->login(QStringLiteral("encargado"), QStringLiteral("clave123")));
+    QVERIFY(openTill(2));
+    ServiceInfo cashOut;
+    cashOut.name = QStringLiteral("Extracción Infonet");
+    cashOut.category = QStringLiteral("Extracciones");
+    cashOut.withdrawal = true;
+    cashOut.feeFixed = 5000;
+    QVERIFY(m_core.services->saveService(cashOut));
+    const Money before = m_core.cash->sessionReport(m_core.cash->currentSession()->id)->expectedCash;
+
+    whenDialogOpens([](QDialog *pick) {
+        whenDialogOpens([](QDialog *form) {
+            QCOMPARE(form->findChild<QLabel *>(QStringLiteral("serviceSummary")) != nullptr, true);
+            form->findChild<QLineEdit *>(QStringLiteral("serviceAmount"))->setText(QStringLiteral("100.000"));
+            form->accept();
+        });
+        pick->accept();
+    });
+    press(Qt::Key_F9);
+    QCOMPARE(saleLines()->item(0, 2)->text(), QStringLiteral("extracción"));
+    QCOMPARE(label("saleTotal")->text(), QStringLiteral("5.000"));        // only the fee is sold
+    QVERIFY(label("saleMessage")->text().contains(QStringLiteral("con tarjeta")));
+
+    whenDialogOpens([](QDialog *payment) {
+        auto note = payment->findChild<QLabel *>(QStringLiteral("paymentWithdrawal"));
+        QVERIFY(note->isVisible());
+        QVERIFY(note->text().contains(QStringLiteral("100.000")));
+        payment->accept();                                  // no card yet: refused
+        QVERIFY(payment->isVisible());
+        QVERIFY(payment->findChild<QLabel *>(QStringLiteral("paymentError"))->text().contains(QStringLiteral("tarjeta")));
+        whenDialogOpens([](QDialog *voucher) {
+            QCOMPARE(voucher->findChild<QLineEdit *>(QStringLiteral("voucherAmount"))->text(), QStringLiteral("105.000"));
+            voucher->findChild<QLineEdit *>(QStringLiteral("voucherReference"))->setText(QStringLiteral("A1"));
+            voucher->accept();
+        });
+        QTest::keyClick(payment, Qt::Key_F2);
+        QVERIFY(note->text().contains(QStringLiteral("entregue")));
+        enterUntilCharged(payment);
+    });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 0);
+    QCOMPARE(label("lastChange")->text(), QStringLiteral("Entregar: Gs. 100.000"));
+    QCOMPARE(m_core.cash->sessionReport(m_core.cash->currentSession()->id)->expectedCash, before - 100000);
+
+    // on account: the customer's own key in the payment, up to the credit
+    Customer rosa;
+    rosa.name = QStringLiteral("DOÑA ROSA");
+    const qint64 rosaId = m_core.customers->saveCustomer(rosa);
+    QVERIFY(m_core.customers->setCredit(rosaId, true, 50000));
+    whenDialogOpens([](QDialog *pick) { pick->accept(); });
+    press(Qt::Key_F8);
+    scan(QStringLiteral("7840001"));
+    whenDialogOpens([](QDialog *payment) {
+        QVERIFY(payment->findChild<QPushButton *>(QStringLiteral("paymentMethod_cuenta_corriente")));
+        whenDialogOpens([](QDialog *voucher) {
+            QCOMPARE(voucher->findChild<QLineEdit *>(QStringLiteral("voucherAmount"))->text(), QStringLiteral("11.000"));
+            voucher->accept();
+        });
+        payment->findChild<QPushButton *>(QStringLiteral("paymentMethod_cuenta_corriente"))->click();
+        enterUntilCharged(payment);
+    });
+    press(Qt::Key_F12);
+    QCOMPARE(saleLines()->rowCount(), 0);
+    QCOMPARE(m_core.customers->customer(rosaId)->balance, Money(11000));
+}
+
+/// Servicios has the lines and the counters; Clientes, the account.
+void tst_Modules::balancesCountersAndCustomerAccounts()
+{
+    openUsers();
+    auto factory = load(QStringLiteral("modulo_ventas_servicios.dll"));
+    QVERIFY(factory);
+    QVERIFY(m_users->registerPermissions(qobject_cast<PermissionProvider *>(factory)->permissions()));
+    QVERIFY(m_users->login(QStringLiteral("encargado"), QStringLiteral("clave123")));
+    ProviderAccount tigo;
+    tigo.name = QStringLiteral("Tigo 1");
+    tigo.minimum = 300000;
+    tigo.balance = 100000;
+    QVERIFY(m_core.services->saveAccount(tigo));
+    m_page = dynamic_cast<WidgetModuleInterface *>(factory)->createWidget();
+    m_page->resize(1100, 700);
+    m_page->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_page));
+    auto tabs = m_page->findChild<QTabWidget *>(QStringLiteral("serviceTabs"));
+    QVERIFY(tabs);
+    QCOMPARE(tabs->count(), 3);
+    tabs->setCurrentIndex(1);
+    auto accounts = m_page->findChild<QTableWidget *>(QStringLiteral("accountTable"));
+    QCOMPARE(accounts->rowCount(), 1);
+    QCOMPARE(accounts->item(0, 3)->text(), QStringLiteral("100.000"));
+    QCOMPARE(accounts->item(0, 7)->text(), QStringLiteral("Cargar saldo"));
+    accounts->selectRow(0);
+    whenDialogOpens([](QDialog *money) {
+        money->findChild<QLineEdit *>(QStringLiteral("accountAmount"))->setText(QStringLiteral("500.000"));
+        money->findChild<QLineEdit *>(QStringLiteral("accountPaid"))->setText(QStringLiteral("475.000"));
+        money->accept();
+    });
+    m_page->findChild<QPushButton *>(QStringLiteral("accountPayment"))->click();
+    QCOMPARE(accounts->item(0, 3)->text(), QStringLiteral("600.000"));
+    QCOMPARE(accounts->item(0, 7)->text(), QStringLiteral("Bien"));
+
+    tabs->setCurrentIndex(2);
+    whenDialogOpens([](QDialog *meter) {
+        meter->findChild<QLineEdit *>(QStringLiteral("meterName"))->setText(QStringLiteral("Toshiba 2060"));
+        meter->findChild<QLineEdit *>(QStringLiteral("meterArticles"))->setText(QStringLiteral("NO-HAY"));
+        meter->accept();
+        QVERIFY(meter->isVisible());
+        QVERIFY(meter->findChild<QLabel *>(QStringLiteral("meterDialogError"))->text().contains(QStringLiteral("no existe")));
+    });
+    m_page->findChild<QPushButton *>(QStringLiteral("meterAdd"))->click();
+    QCOMPARE(m_page->findChild<QTableWidget *>(QStringLiteral("meterTable"))->rowCount(), 0);
+    delete m_page;
+
+    // the customer's account, from Clientes
+    auto customersFactory = load(QStringLiteral("modulo_customers.dll"));
+    QVERIFY(customersFactory);
+    QVERIFY(m_users->registerPermissions(qobject_cast<PermissionProvider *>(customersFactory)->permissions()));
+    QVERIFY(m_users->login(QStringLiteral("encargado"), QStringLiteral("clave123")));
+    Customer rosa;
+    rosa.name = QStringLiteral("DOÑA ROSA");
+    const qint64 rosaId = m_core.customers->saveCustomer(rosa);
+    m_page = dynamic_cast<WidgetModuleInterface *>(customersFactory)->createWidget();
+    m_page->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_page));
+    m_page->findChild<QTableWidget *>(QStringLiteral("customerTable"))->selectRow(0);
+    whenDialogOpens([](QDialog *account) {
+        account->findChild<QCheckBox *>(QStringLiteral("customerCredit"))->setChecked(true);
+        account->findChild<QLineEdit *>(QStringLiteral("customerLimit"))->setText(QStringLiteral("200.000"));
+        account->findChild<QPushButton *>(QStringLiteral("customerSaveCredit"))->click();
+        QVERIFY(account->findChild<QLabel *>(QStringLiteral("customerBalance"))->text().contains(QStringLiteral("200.000")));
+        account->reject();
+    });
+    m_page->findChild<QPushButton *>(QStringLiteral("customerAccount"))->click();
+    QVERIFY(m_core.customers->customer(rosaId)->credit);
+    QCOMPARE(m_core.customers->customer(rosaId)->creditLimit, Money(200000));
 }
 
 void tst_Modules::servicesPage()

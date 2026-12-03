@@ -7,11 +7,14 @@
 <h2>1. Puesta en marcha</h2>
 <p>La primera vez que el programa abre con una base nueva, pide crear el administrador. Después, en este orden:</p>
 <ol>
-<li><b>Preferencias &gt; Impresora y comercio:</b> datos del comercio, impresora y prueba de impresión. El nombre del comercio es obligatorio, porque encabeza los tickets.</li>
+<li><b>Preferencias &gt; Datos del comercio:</b> el nombre es obligatorio, porque encabeza los tickets. <b>Preferencias &gt; Impresoras:</b> la de tickets y, si las facturas salen en otra, la de facturas, con su prueba de impresión.</li>
 <li><b>Preferencias &gt; Facturación</b> (el administrador), si el comercio hace facturas: ver la sección 8.</li>
 <li><b>Usuarios:</b> un usuario para cada persona. No comparta usuarios: la auditoría registra quién hizo qué.</li>
 <li><b>Inventario:</b> cargue o importe los artículos, y sus códigos. También puede crearlos a medida que llegan, con <b>Alta de productos</b>.</li>
 <li><b>Caja &gt; Medios de pago:</b> deje en uso los que acepta el comercio.</li>
+<li><b>Servicios &gt; Saldos de proveedores:</b> cada línea o sistema con su saldo de hoy, su mínimo y la caja que lo controla. Después asigne la cuenta a cada servicio. Ver la sección 7.</li>
+<li><b>Servicios &gt; Contadores:</b> cada fotocopiadora con sus artículos y su primera lectura.</li>
+<li><b>Clientes &gt; Cuenta corriente:</b> los clientes que compran a cuenta, con su límite y lo que deben hoy (saldo inicial).</li>
 </ol>
 <img src="img/50-printer.png" width="230"/>
 <p class="note">El ticket es un comprobante interno y dice «No válido como factura». La factura legal necesita un timbrado: ver la sección 8.</p>
@@ -129,12 +132,31 @@
 <li><b>Datos que pide:</b> cada uno con su tipo: texto, número, celular o cédula/RUC. Puede ser obligatorio, tener un largo mínimo y máximo, y <b>Repetir</b>: el cajero lo escribe dos veces. El primero se ve en la venta y en el ticket.</li>
 </ul>
 <p>El recuadro de abajo calcula un ejemplo con Gs. 100.000 mientras escribe. <b>Duplicar</b> sirve para otra empresa del mismo tipo. Dar de baja un servicio lo saca de la caja; las ventas hechas no cambian.</p>
+<p><b>Extracción con tarjeta</b> es un tercer tipo de dinero: el cliente paga con tarjeta y recibe efectivo. Solo el cargo es venta; la extracción entra con el comprobante de la tarjeta y sale del cajón como efectivo entregado.</p>
+
+<h3>Saldos de proveedores</h3>
+<p>En la pestaña <b>Saldos de proveedores</b> cada teléfono, billetera o sistema de un proveedor es una cuenta con su saldo, como la columna de saldos de la planilla. Al crearla escriba el saldo que tiene hoy, el <b>mínimo a mantener</b> y la <b>caja que la controla</b>. En las notas, cómo cargarla y a quién llamar: <b>nunca claves ni PIN</b>.</p>
+<img src="img/75-saldos.png" width="440"/>
+<ul>
+<li>En cada servicio elija el <b>Saldo que usa</b>. Cada recarga o pago lo gasta; cada giro pagado al cliente lo devuelve. Anular la venta lo revierte.</li>
+<li><b>Pago o depósito:</b> saldo comprado o lo cobrado depositado, pagado por banco. Si se paga con el efectivo de una caja, se hace desde la caja: <b>Caja &gt; Pago a proveedor</b>. Lo acreditado puede ser más que lo pagado: es el descuento del proveedor.</li>
+<li><b>Comisión acreditada:</b> la que el proveedor carga en el saldo. <b>Ajuste:</b> para que el sistema diga lo mismo que la línea, con su motivo.</li>
+<li><b>Control de saldo:</b> anote lo que muestra la línea y el programa dice la diferencia. La caja asignada lo hace también al cerrar.</li>
+<li>Un saldo negativo es lo que se le debe al proveedor: una red de cobranza que se paga después. Debajo del mínimo, la caja avisa después de cada venta.</li>
+</ul>
+
+<h3>Contadores</h3>
+<p>La pestaña <b>Contadores</b> tiene cada fotocopiadora o impresora con los artículos que vende: fotocopia, impresión. Entre dos lecturas, lo que hizo la máquina se compara con lo vendido de esos artículos y las copias propias o fallidas. La diferencia son copias que nadie pagó. La caja asignada anota el contador al cerrar; también se anota aquí con <b>Anotar lectura</b>.</p>
+<img src="img/76-contadores.png" width="440"/>
+<p class="note">Un contador no puede bajar. Si cambia la máquina, dé de alta un contador nuevo.</p>
+
 <h3>Las comisiones tienen decimales</h3>
 <p>El 1,5 % de Gs. 33.333 es Gs. 499,995. Nadie lo paga en el mostrador, así que el programa lo guarda exacto, con milésimas, y los reportes lo suman sin redondear. Se redondea una vez, al cobrarle al proveedor. Los cargos al cliente sí se redondean al guaraní, porque se cobran en el momento.</p>
 <h3>En los reportes</h3>
 <ul>
 <li><b>Servicios por proveedor:</b> lo cobrado, lo pagado, lo que hay que rendir, los cargos y la comisión de cada servicio. Sirve para controlar el extracto del proveedor.</li>
 <li><b>Operaciones de servicios:</b> cada una con sus datos. Busque por celular, NIS o nombre del servicio.</li>
+<li><b>Comisiones por mes</b>, <b>Saldos de proveedores</b> y <b>Movimientos de saldos</b>: para comparar con lo que liquida cada proveedor.</li>
 <li>Las ventas por día, por hora y por cajero, y el libro de IVA, no cuentan el dinero de terceros: solo los cargos. La planilla de cierre muestra los servicios aparte, y el arqueo incluye todo el efectivo.</li>
 </ul>
 
@@ -169,9 +191,19 @@
 <p>La planilla lista cada pago en <b>Comprobantes por conciliar</b>. Compárela con el cierre de lote de la terminal y con el extracto del banco. El programa no se conecta con la terminal: solo esta comparación confirma que el pago existió.</p>
 <p class="note">Si un cajero carga un código ya usado sin conexión, el programa no puede frenarlo en el momento. Queda en la auditoría como <b>venta.comprobante_repetido</b>: revíselo.</p>
 <h3 class="page">Movimientos y devoluciones</h3>
-<p>Los gastos y retiros salen en <b>Caja &gt; Movimiento de caja</b>, con un motivo. En una devolución, elija lo devuelto y por qué medio sale el dinero, hasta lo que entró por ese medio, o emita una nota de crédito.</p>
+<p>Los gastos y retiros salen en <b>Caja &gt; Movimiento de caja</b>, con un motivo. Cada gasto lleva una categoría: se editan en <b>Caja &gt; Categorías de gastos</b>. «Retiro del dueño» no cuenta como gasto en la ganancia. En una devolución, elija lo devuelto y por qué medio sale el dinero, hasta lo que entró por ese medio, o emita una nota de crédito.</p>
 <img src="img/51-return.png" width="290"/>
 <p class="note">Una nota de crédito no vence y la usa quien tenga el número. Pida el ticket al recibirla.</p>
+<h3>Entre cajas</h3>
+<p><b>Caja &gt; Transferir a otra caja</b> pasa efectivo a otra caja abierta: sale de una sesión y entra en la otra a la vez, y las dos planillas lo muestran. El reporte <b>Arqueo de todas las cajas</b> pone cada sesión del día en una fila, como la hoja de arqueo de la planilla.</p>
+<h3>Saldos y contadores al cierre</h3>
+<p>La caja que controla una línea o una fotocopiadora anota, después del conteo, el saldo y el contador. La planilla de cierre muestra cada diferencia. Revise la de las líneas con <b>Movimientos</b> en Servicios; si la línea tiene razón, haga un ajuste.</p>
+
+<h3>Cuentas corrientes y señas</h3>
+<p>En <b>Clientes</b>, <b>Cuenta corriente</b> muestra lo que debe el cliente y sus movimientos. Marque <b>Puede comprar a cuenta</b> con un límite para venderle fiado. <b>Ajuste o saldo inicial</b> carga lo que debía en la planilla. Los pagos y las señas se cobran en la caja; una seña queda a favor y se usa al pagar con Cuenta corriente.</p>
+<img src="img/77-cuenta-cliente.png" width="420"/>
+<p class="note">Una venta a cuenta anulada, o devuelta por ese medio, vuelve a la cuenta. Los reportes <b>Saldos de clientes</b> y <b>Estado de cuenta</b> sirven para cobrar.</p>
+
 <h3>Medios de pago</h3>
 <p>En <b>Caja &gt; Medios de pago</b> se agregan otros medios y se elige si piden código. Dejar de usar uno pide confirmar, y las ventas anteriores no cambian. Solo el efectivo entra en el arqueo.</p>
 <img src="img/52-methods.png" width="230"/>
@@ -184,6 +216,8 @@
 <li>Las <b>devoluciones</b> cuentan el día en que ocurrieron, no el de la venta.</li>
 <li>El <b>margen</b> usa el costo del día de cada venta, con IVA en ventas y en costo.</li>
 <li><b>Resumen de IVA</b> y <b>Libro de ventas</b> son internos: contrólelos con su contador. <b>Facturas emitidas</b> lista cada factura con su número, también las anuladas.</li>
+<li><b>Ganancia del período</b> suma el margen de los artículos, los cargos y comisiones de los servicios y el descuento de las compras de saldo, y resta los gastos por categoría. Solo cuenta los gastos pagados con efectivo de una caja.</li>
+<li><b>Arqueo de todas las cajas</b>, <b>Gastos por categoría</b> y <b>Control de fotocopiadoras</b> están en el grupo Caja.</li>
 <li>Un aviso indica si hay ventas sin subir, que todavía no están en los reportes.</li>
 <li>Un PDF o una impresión de miles de filas tarda unos segundos, y el programa espera hasta terminar. Para mirar muchos datos en Excel, CSV es lo más rápido.</li>
 </ul>
@@ -244,6 +278,8 @@
 <tr><td>El cajón no abre</td><td>Debe estar conectado a una impresora térmica configurada. Pruebe con <b>Caja &gt; Abrir cajón</b>.</td></tr>
 <tr><td>Letras raras en el ticket</td><td>Avise a soporte con una foto de la prueba de impresión.</td></tr>
 <tr><td>Olvidó una contraseña</td><td>Un administrador la cambia en <b>Usuarios</b>.</td></tr>
+<tr><td>La línea dice otro saldo que el sistema</td><td>Revise sus <b>Movimientos</b>: una recarga cargada a mano, una venta anulada sin revertir en el proveedor. Si la línea tiene razón, haga un <b>Ajuste</b> con el motivo.</td></tr>
+<tr><td>La fotocopiadora marca más de lo vendido</td><td>Pregunte por copias propias o fallidas no anotadas; el resto son copias sin cobrar.</td></tr>
 <tr><td>«Ya existe el proveedor»</td><td>Búsquelo en la lista del alta, o use otro nombre.</td></tr>
 <tr><td>«La factura de este proveedor ya está cargada»</td><td>Esa compra ya entró. Revise la pestaña <b>Compras</b> antes de cargarla de nuevo.</td></tr>
 </table>

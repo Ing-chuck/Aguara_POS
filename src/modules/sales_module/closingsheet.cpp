@@ -3,6 +3,7 @@
 #include <salesservice.h>
 
 #include <QCoreApplication>
+#include <QLocale>
 #include <QPrinter>
 #include <QTextDocument>
 
@@ -42,11 +43,15 @@ QString countRows(const CashCount &count)
     return rows;
 }
 
-QString movementName(const QString &type)
+/// What the movement did to the drawer; one not in cash shows as it was.
+Money shown(const CashMovement &m)
 {
-    if (type == QLatin1String(CashMovementType::In))
-        return tr("Ingreso");
-    return type == QLatin1String(CashMovementType::Out) ? tr("Egreso") : tr("Retiro");
+    return AguaraCash::isIncoming(m.type) ? m.amount : -m.amount;
+}
+
+QString number(qint64 value)
+{
+    return QLocale(QLocale::Spanish, QLocale::Paraguay).toString(value);
 }
 
 } // namespace
@@ -116,17 +121,39 @@ QString ClosingSheet::html(const CashSessionReport &r)
         QString movements;
         for (const CashMovement &m : r.movements) {
             movements += row(QStringLiteral("%1 %2 - %3 (%4)").arg(m.when.toString(QStringLiteral("HH:mm")),
-                                                                   movementName(m.type), m.reason, m.user),
-                             money(m.type == QLatin1String(CashMovementType::In) ? m.amount : -m.amount));
+                                                                   m.describe(), m.reason, m.user),
+                             money(shown(m)));
         }
         body += section(tr("Movimientos de caja"), movements);
     }
 
+    if (!r.balanceChecks.isEmpty()) {
+        QString checks;
+        for (const BalanceCheck &c : r.balanceChecks) {
+            checks += row(tr("%1: informado %2, sistema %3").replace(QLatin1String("%1"), c.account)
+                              .replace(QLatin1String("%2"), money(c.reported)).replace(QLatin1String("%3"), money(c.system)),
+                          money(c.difference()), c.difference() != 0);
+        }
+        body += section(tr("Saldos de las líneas"), checks);
+    }
+    if (!r.meterChecks.isEmpty()) {
+        QString meters;
+        for (const MeterCheck &c : r.meterChecks) {
+            meters += row(tr("%1: contador %2, hechas %3, vendidas %4, propias %5").replace(QLatin1String("%1"), c.meter)
+                              .replace(QLatin1String("%2"), number(c.end)).replace(QLatin1String("%3"), number(c.made()))
+                              .replace(QLatin1String("%4"), number(c.sold)).replace(QLatin1String("%5"), number(c.own)),
+                          number(c.difference()), c.difference() != 0);
+        }
+        body += section(tr("Contadores (diferencia en copias)"), meters);
+    }
+
     body += section(tr("Arqueo"),
         row(tr("Fondo inicial"), money(s.openingFloat))
-        + row(tr("Ventas en efectivo y otros ingresos"), money(r.expectedCash - s.openingFloat + r.cashOut + r.cashRefunds))
+        + row(tr("Ventas en efectivo y otros ingresos"),
+              money(r.expectedCash - s.openingFloat + r.cashOut + r.cashRefunds + r.withdrawals))
+        + (r.withdrawals != 0 ? row(tr("Extracciones con tarjeta"), money(-r.withdrawals)) : QString())
         + row(tr("Devoluciones en efectivo"), money(-r.cashRefunds))
-        + row(tr("Egresos y retiros"), money(-r.cashOut))
+        + row(tr("Egresos, retiros, transferencias y pagos"), money(-r.cashOut))
         + row(tr("Esperado"), money(r.expectedCash), true)
         + row(tr("Contado"), money(s.counted), true)
         + row(s.difference < 0 ? tr("Faltante") : tr("Diferencia"), money(s.difference), true));
@@ -201,16 +228,39 @@ Receipt ClosingSheet::receipt(const CashSessionReport &r)
         out.rule();
         out.add(tr("Movimientos de caja"), QString(), ReceiptLine::Strong);
         for (const CashMovement &m : r.movements) {
-            out.add(QStringLiteral("%1 %2 - %3 (%4)").arg(m.when.toString(QStringLiteral("HH:mm")), movementName(m.type), m.reason, m.user),
-                    money(m.type == QLatin1String(CashMovementType::In) ? m.amount : -m.amount));
+            out.add(QStringLiteral("%1 %2 - %3 (%4)").arg(m.when.toString(QStringLiteral("HH:mm")), m.describe(), m.reason, m.user),
+                    money(shown(m)));
+        }
+    }
+    if (!r.balanceChecks.isEmpty()) {
+        out.rule();
+        out.add(tr("Saldos de las líneas"), QString(), ReceiptLine::Strong);
+        for (const BalanceCheck &c : r.balanceChecks) {
+            out.add(c.account, money(c.reported));
+            out.add(tr("  sistema %1, diferencia").replace(QLatin1String("%1"), money(c.system)), money(c.difference()),
+                    c.difference() != 0 ? ReceiptLine::Strong : ReceiptLine::Normal);
+        }
+    }
+    if (!r.meterChecks.isEmpty()) {
+        out.rule();
+        out.add(tr("Contadores"), QString(), ReceiptLine::Strong);
+        for (const MeterCheck &c : r.meterChecks) {
+            out.add(c.meter, number(c.end));
+            out.add(tr("  hechas %1, vendidas %2, propias %3").replace(QLatin1String("%1"), number(c.made()))
+                        .replace(QLatin1String("%2"), number(c.sold)).replace(QLatin1String("%3"), number(c.own)));
+            out.add(tr("  diferencia en copias"), number(c.difference()),
+                    c.difference() != 0 ? ReceiptLine::Strong : ReceiptLine::Normal);
         }
     }
     out.rule();
 
     out.add(tr("Fondo inicial"), money(s.openingFloat));
-    out.add(tr("Ventas en efectivo y otros ingresos"), money(r.expectedCash - s.openingFloat + r.cashOut + r.cashRefunds));
+    out.add(tr("Ventas en efectivo y otros ingresos"),
+            money(r.expectedCash - s.openingFloat + r.cashOut + r.cashRefunds + r.withdrawals));
+    if (r.withdrawals != 0)
+        out.add(tr("Extracciones con tarjeta"), money(-r.withdrawals));
     out.add(tr("Devoluciones en efectivo"), money(-r.cashRefunds));
-    out.add(tr("Egresos y retiros"), money(-r.cashOut));
+    out.add(tr("Egresos, retiros, transferencias y pagos"), money(-r.cashOut));
     out.add(tr("Esperado"), money(r.expectedCash), ReceiptLine::Strong);
     out.add(tr("Contado"), money(s.counted), ReceiptLine::Strong);
     out.add(s.difference < 0 ? tr("Faltante") : tr("Diferencia"), money(s.difference), ReceiptLine::Strong);

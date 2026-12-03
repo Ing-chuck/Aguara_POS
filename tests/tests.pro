@@ -23,6 +23,7 @@ SUBDIRS += \
     tst_promotions \
     tst_services \
     tst_invoices \
+    tst_controls \
     tst_sales \
     tst_print \
     tst_customers \

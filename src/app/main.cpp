@@ -18,6 +18,7 @@
 #include "sqlpromotionservice.h"
 #include "sqlservicecatalog.h"
 #include "sqlinvoiceservice.h"
+#include "sqlmeterservice.h"
 #include "sqlreportservice.h"
 #include "sqlreturnservice.h"
 #include "sqlsalesservice.h"
@@ -180,6 +181,11 @@ int main(int argc, char *argv[])
     SqlServiceCatalog services(&connection);
     services.setUsers(&users);
     services.services();        // remembered: the till sells them during an outage
+    services.accounts();
+    SqlMeterService meters(&connection);
+    meters.setUsers(&users);
+    cash.setControls(&services, &meters);
+    reports.setMeters(&meters);
     CoreHost host;
     host.registerService(ProductService_iid, &products);
     host.registerService(InventoryService_iid, &inventory);
@@ -193,6 +199,7 @@ int main(int argc, char *argv[])
     host.registerService(PromotionService_iid, &promotions);
     host.registerService(ServiceCatalog_iid, &services);
     host.registerService(InvoiceService_iid, &invoices);
+    host.registerService(MeterService_iid, &meters);
 
     // Nothing opens without a user. First run: create the administrator.
     if (users.hasUsers()) {

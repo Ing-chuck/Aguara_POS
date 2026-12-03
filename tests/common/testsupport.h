@@ -18,6 +18,7 @@
 #include "sqlpromotionservice.h"
 #include "sqlservicecatalog.h"
 #include "sqlinvoiceservice.h"
+#include "sqlmeterservice.h"
 #include "sqlreportservice.h"
 #include "sqlreturnservice.h"
 #include "sqlsalesservice.h"
@@ -115,6 +116,7 @@ public:
         QStandardPaths::setTestModeEnabled(true);   // never the real aguara.ini
         QFile::remove(DatabaseSettings::settingsPath());
         printed.clear();
+        printedOn.clear();
         printerFails = false;
         DatabaseSettings s;
         if (backend == DatabaseSettings::PostgreSQL) {
@@ -153,12 +155,13 @@ public:
         static int queues = 0;
         sales->outbox()->setPath(QStringLiteral("%1/cola-%2.db").arg(dir).arg(++queues));
         print.reset(new SqlPrintService(monitor.get(), sales.get(), cash.get()));
-        print->setRawSender([this](const QString &, const QByteArray &data, QString *problem) {
+        print->setRawSender([this](const QString &printer, const QByteArray &data, QString *problem) {
             if (printerFails) {
                 *problem = QStringLiteral("La impresora no responde.");
                 return false;
             }
             printed << data;
+            printedOn << printer;
             return true;
         });
         customers.reset(new SqlCustomerService(monitor.get()));
@@ -166,6 +169,9 @@ public:
         reports.reset(new SqlReportService(monitor.get(), products.get()));
         promotions.reset(new SqlPromotionService(monitor.get()));
         services.reset(new SqlServiceCatalog(monitor.get()));
+        meters.reset(new SqlMeterService(monitor.get()));
+        cash->setControls(services.get(), meters.get());
+        reports->setMeters(meters.get());
         host.reset(new CoreHost);
         host->registerService(ProductService_iid, products.get());
         host->registerService(InventoryService_iid, inventory.get());
@@ -178,12 +184,14 @@ public:
         host->registerService(PromotionService_iid, promotions.get());
         host->registerService(ServiceCatalog_iid, services.get());
         host->registerService(InvoiceService_iid, invoices.get());
+        host->registerService(MeterService_iid, meters.get());
         return true;
     }
 
     void close()
     {
         host.reset();
+        meters.reset();
         services.reset();
         promotions.reset();
         reports.reset();
@@ -215,8 +223,10 @@ public:
     std::unique_ptr<SqlReportService> reports;
     std::unique_ptr<SqlPromotionService> promotions;
     std::unique_ptr<SqlServiceCatalog> services;
+    std::unique_ptr<SqlMeterService> meters;
     std::unique_ptr<CoreHost> host;
     QList<QByteArray> printed;      // what a thermal printer would have received
+    QStringList printedOn;          // and which one, job by job
     bool printerFails = false;
 };
 

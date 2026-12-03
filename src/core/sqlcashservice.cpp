@@ -1,7 +1,9 @@
 #include "sqlcashservice.h"
+#include "accountledger.h"
 #include "connectionmonitor.h"
 #include "errors.h"
 
+#include <customerservice.h>
 #include <returnservice.h>
 #include <salesservice.h>
 #include <userservice.h>
@@ -284,7 +286,54 @@ bool SqlCashService::openSession(const CashCount &count)
     return true;
 }
 
-bool SqlCashService::addMovement(const char *type, Money amount, const QString &reason)
+qint64 SqlCashService::insertMovement(qint64 sessionId, const CashMovement &m)
+{
+    QSqlQuery q(db());
+    q.prepare(QStringLiteral(
+        "INSERT INTO caja_movimientos (sesion_id, tipo, monto, motivo, usuario, categoria, medio, referencia,"
+        " cliente_id, cuenta_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    q.addBindValue(sessionId);
+    q.addBindValue(m.type);
+    q.addBindValue(m.amount);
+    q.addBindValue(m.reason.trimmed());
+    q.addBindValue(userName());
+    q.addBindValue(m.category.isEmpty() ? QVariant(QVariant::String) : QVariant(m.category));
+    q.addBindValue(m.method);
+    q.addBindValue(m.reference.isEmpty() ? QVariant(QVariant::String) : QVariant(m.reference));
+    q.addBindValue(m.customerId > 0 ? QVariant(m.customerId) : QVariant(QVariant::LongLong));
+    q.addBindValue(m.accountId > 0 ? QVariant(m.accountId) : QVariant(QVariant::LongLong));
+    if (!exec(q))
+        return 0;
+    return q.lastInsertId().toLongLong();
+}
+
+std::optional<CashSession> SqlCashService::sessionForMoney()
+{
+    const std::optional<CashSession> session = currentSession();
+    if (!session) {
+        m_lastError = tr("La caja no está abierta.");
+        return std::nullopt;
+    }
+    if (session->isStale()) {
+        m_lastError = tr("La sesión abierta es de otro día: hay que cerrarla primero.");
+        return std::nullopt;
+    }
+    if (!m_monitor->isConnected()) {
+        m_lastError = tr("Sin conexión con el servidor: espere a que vuelva.");
+        return std::nullopt;
+    }
+    return session;
+}
+
+bool SqlCashService::cashCovers(const CashSession &session, Money amount, const QString &what)
+{
+    if (expectedCash(session.id, session.openingFloat) >= amount)
+        return true;
+    m_lastError = tr("El efectivo de la caja no alcanza para %1.").arg(what);
+    return false;
+}
+
+bool SqlCashService::addMovement(const char *type, Money amount, const QString &reason, const QString &category)
 {
     const QString kind = QString::fromLatin1(type);
     if (kind != QLatin1String(CashMovementType::In) && kind != QLatin1String(CashMovementType::Out)
@@ -300,22 +349,32 @@ bool SqlCashService::addMovement(const char *type, Money amount, const QString &
         m_lastError = tr("Indique el motivo del movimiento.");
         return false;
     }
+    QString group;
+    if (kind == QLatin1String(CashMovementType::Out) && !category.trimmed().isEmpty()) {
+        for (const ExpenseCategory &c : expenseCategories()) {
+            if (c.name.compare(category.trimmed(), Qt::CaseInsensitive) == 0)
+                group = c.name;
+        }
+        if (group.isEmpty()) {
+            m_lastError = tr("La categoría %1 no existe o no está en uso.").arg(category.trimmed());
+            return false;
+        }
+    }
     const std::optional<CashSession> session = currentSession();
     if (!session) {
         m_lastError = tr("La caja no está abierta.");
         return false;
     }
-    QSqlQuery q(db());
-    q.prepare(QStringLiteral("INSERT INTO caja_movimientos (sesion_id, tipo, monto, motivo, usuario) VALUES (?, ?, ?, ?, ?)"));
-    q.addBindValue(session->id);
-    q.addBindValue(kind);
-    q.addBindValue(amount);
-    q.addBindValue(reason.trimmed());
-    q.addBindValue(userName());
-    if (!exec(q))
+    CashMovement m;
+    m.type = kind;
+    m.amount = amount;
+    m.reason = reason;
+    m.category = group;
+    if (insertMovement(session->id, m) == 0)
         return false;
     audit(QStringLiteral("caja.movimiento"), QString::number(session->id),
-          tr("%1 Gs. %2: %3").arg(kind, AguaraMoney::format(amount), reason.trimmed()));
+          tr("%1 Gs. %2: %3").arg(group.isEmpty() ? kind : kind + QStringLiteral(" (") + group + QLatin1Char(')'),
+                                  AguaraMoney::format(amount), reason.trimmed()));
     return true;
 }
 
@@ -323,8 +382,16 @@ QList<CashMovement> SqlCashService::movements(qint64 sessionId) const
 {
     QList<CashMovement> result;
     QSqlQuery q(db());
-    q.prepare(QStringLiteral("SELECT id, fecha, tipo, monto, motivo, usuario FROM caja_movimientos"
-                             " WHERE sesion_id = ? ORDER BY id"));
+    q.prepare(QStringLiteral(
+        "SELECT m.id, m.fecha, m.tipo, m.monto, m.motivo, m.usuario, m.categoria, m.medio, m.referencia,"
+        " m.cliente_id, cl.nombre, m.cuenta_id, pc.nombre, oc.nombre"
+        " FROM caja_movimientos m"
+        " LEFT JOIN clientes cl ON cl.id = m.cliente_id"
+        " LEFT JOIN proveedor_cuentas pc ON pc.id = m.cuenta_id"
+        " LEFT JOIN caja_movimientos om ON om.id = m.contraparte_id"
+        " LEFT JOIN sesiones_caja os ON os.id = om.sesion_id"
+        " LEFT JOIN cajas oc ON oc.id = os.caja_id"
+        " WHERE m.sesion_id = ? ORDER BY m.id"));
     q.addBindValue(sessionId);
     if (!exec(q))
         return result;
@@ -336,12 +403,251 @@ QList<CashMovement> SqlCashService::movements(qint64 sessionId) const
         m.amount = q.value(3).toLongLong();
         m.reason = q.value(4).toString();
         m.user = q.value(5).toString();
+        m.category = q.value(6).toString();
+        m.method = q.value(7).toString();
+        m.reference = q.value(8).toString();
+        m.customerId = q.value(9).toLongLong();
+        m.customerName = q.value(10).toString();
+        m.accountId = q.value(11).toLongLong();
+        m.accountName = q.value(12).toString();
+        m.counterpart = q.value(13).toString();
         result << m;
     }
     return result;
 }
 
-/// float + cash sales - change +- movements. Voided sales don't count.
+QList<CashRegister> SqlCashService::openRegisters() const
+{
+    QList<CashRegister> result;
+    QSqlQuery q(db());
+    q.prepare(QStringLiteral("SELECT c.id, c.nombre, c.puesto FROM cajas c JOIN sesiones_caja s ON s.caja_id = c.id"
+                             " WHERE s.estado = 'abierta' AND c.puesto <> ? ORDER BY c.nombre"));
+    q.addBindValue(m_station);
+    if (!exec(q))
+        return result;
+    while (q.next())
+        result << CashRegister{ q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString() };
+    return result;
+}
+
+bool SqlCashService::transfer(qint64 toRegisterId, Money amount, const QString &reason)
+{
+    if (amount <= 0) {
+        m_lastError = tr("El monto debe ser mayor que cero.");
+        return false;
+    }
+    if (reason.trimmed().isEmpty()) {
+        m_lastError = tr("Indique el motivo de la transferencia.");
+        return false;
+    }
+    const std::optional<CashSession> session = sessionForMoney();
+    if (!session)
+        return false;
+    if (toRegisterId == session->registerId) {
+        m_lastError = tr("Elija otra caja.");
+        return false;
+    }
+    const QList<CashSession> other = readSessions(QStringLiteral("WHERE s.caja_id = ? AND s.estado = 'abierta'"),
+                                                  { toRegisterId });
+    if (other.isEmpty()) {
+        m_lastError = tr("Esa caja no está abierta: el dinero tiene que entrar en una sesión.");
+        return false;
+    }
+    if (!cashCovers(*session, amount, tr("transferir Gs. %1").arg(AguaraMoney::format(amount))))
+        return false;
+
+    if (!begin())
+        return false;
+    CashMovement out;
+    out.type = QString::fromLatin1(CashMovementType::TransferOut);
+    out.amount = amount;
+    out.reason = reason;
+    CashMovement in = out;
+    in.type = QString::fromLatin1(CashMovementType::TransferIn);
+    const qint64 outId = insertMovement(session->id, out);
+    const qint64 inId = outId != 0 ? insertMovement(other.first().id, in) : 0;
+    bool linked = inId != 0;
+    for (const auto &pair : { qMakePair(outId, inId), qMakePair(inId, outId) }) {
+        if (!linked)
+            break;
+        QSqlQuery link(db());
+        link.prepare(QStringLiteral("UPDATE caja_movimientos SET contraparte_id = ? WHERE id = ?"));
+        link.addBindValue(pair.second);
+        link.addBindValue(pair.first);
+        linked = exec(link);
+    }
+    if (!linked) {
+        rollback();
+        return false;
+    }
+    if (!commit())
+        return false;
+    audit(QStringLiteral("caja.transferir"), QString::number(session->id),
+          tr("Gs. %1 de %2 a %3: %4").arg(AguaraMoney::format(amount), session->registerName,
+                                          other.first().registerName, reason.trimmed()));
+    return true;
+}
+
+bool SqlCashService::payProvider(qint64 accountId, Money paid, Money credited, const QString &note)
+{
+    if (paid <= 0 || credited <= 0) {
+        m_lastError = tr("Lo pagado y lo acreditado deben ser mayores que cero.");
+        return false;
+    }
+    const std::optional<CashSession> session = sessionForMoney();
+    if (!session)
+        return false;
+    QSqlQuery account(db());
+    account.prepare(QStringLiteral("SELECT nombre, activo FROM proveedor_cuentas WHERE id = ?"));
+    account.addBindValue(accountId);
+    if (!exec(account))
+        return false;
+    if (!account.next() || account.value(1).toInt() == 0) {
+        m_lastError = tr("Esa cuenta de proveedor no existe o está de baja.");
+        return false;
+    }
+    const QString name = account.value(0).toString();
+    account.finish();
+    if (!cashCovers(*session, paid, tr("pagar Gs. %1").arg(AguaraMoney::format(paid))))
+        return false;
+
+    if (!begin())
+        return false;
+    CashMovement m;
+    m.type = QString::fromLatin1(CashMovementType::ProviderPayment);
+    m.amount = paid;
+    m.reason = note.trimmed().isEmpty() ? tr("Pago a %1").arg(name) : note.trimmed();
+    m.accountId = accountId;
+    const qint64 id = insertMovement(session->id, m);
+    AccountLedger ledger(m_monitor, m_connectionName, &m_lastError, m_users);
+    AccountLedger::Links links;
+    links.cashMovementId = id;
+    if (id == 0 || !ledger.provider(accountId, ProviderMovementType::Payment, credited, paid,
+                                    tr("En efectivo, %1").arg(session->registerName)
+                                        + (note.trimmed().isEmpty() ? QString() : QStringLiteral(": ") + note.trimmed()),
+                                    links)) {
+        rollback();
+        return false;
+    }
+    if (!commit())
+        return false;
+    audit(QStringLiteral("caja.pago_proveedor"), QString::number(session->id),
+          tr("%1: pagado Gs. %2, acreditado Gs. %3").arg(name, AguaraMoney::format(paid), AguaraMoney::format(credited)));
+    return true;
+}
+
+qint64 SqlCashService::receiveAccountPayment(qint64 customerId, const QString &method, Money amount,
+                                             const QString &reference, const QString &note)
+{
+    if (amount <= 0) {
+        m_lastError = tr("El monto debe ser mayor que cero.");
+        return 0;
+    }
+    const std::optional<CashSession> session = sessionForMoney();
+    if (!session)
+        return 0;
+    const QString code = AguaraSale::normalizeReference(reference);
+    if (method != QLatin1String(PaymentMethod::Cash)) {
+        if (method == QLatin1String(PaymentMethod::CreditNote) || method == QLatin1String(PaymentMethod::Account)) {
+            m_lastError = tr("Una cuenta se paga en efectivo, con tarjeta o con transferencia.");
+            return 0;
+        }
+        QSqlQuery found(db());
+        found.prepare(QStringLiteral("SELECT requiere_codigo, activo FROM modos_de_pago WHERE codigo = ?"));
+        found.addBindValue(method);
+        if (!exec(found))
+            return 0;
+        if (!found.next() || found.value(1).toInt() == 0) {
+            m_lastError = tr("El medio de pago %1 no está en uso.").arg(AguaraSale::methodName(method));
+            return 0;
+        }
+        if (found.value(0).toInt() != 0 && code.isEmpty()) {
+            m_lastError = tr("Falta el código del comprobante.");
+            return 0;
+        }
+    }
+    QSqlQuery customer(db());
+    customer.prepare(QStringLiteral("SELECT nombre FROM clientes WHERE id = ?"));
+    customer.addBindValue(customerId);
+    if (!exec(customer))
+        return 0;
+    if (!customer.next()) {
+        m_lastError = tr("El cliente no existe.");
+        return 0;
+    }
+    const QString name = customer.value(0).toString();
+    customer.finish();
+
+    if (!begin())
+        return 0;
+    CashMovement m;
+    m.type = QString::fromLatin1(CashMovementType::AccountPayment);
+    m.amount = amount;
+    m.reason = note.trimmed().isEmpty() ? tr("Pago de cuenta") : note.trimmed();
+    m.method = method;
+    m.reference = method == QLatin1String(PaymentMethod::Cash) ? QString() : code;
+    m.customerId = customerId;
+    const qint64 id = insertMovement(session->id, m);
+    AccountLedger ledger(m_monitor, m_connectionName, &m_lastError, m_users);
+    AccountLedger::Links links;
+    links.cashMovementId = id;
+    if (id == 0 || !ledger.customer(customerId, CustomerMovementType::Payment, -amount,
+                                    QStringLiteral("%1, %2").arg(AguaraSale::methodName(method), session->registerName)
+                                        + (note.trimmed().isEmpty() ? QString() : QStringLiteral(": ") + note.trimmed()),
+                                    links)) {
+        rollback();
+        return 0;
+    }
+    if (!commit())
+        return 0;
+    audit(QStringLiteral("caja.cobrar_cuenta"), QString::number(session->id),
+          tr("%1: Gs. %2 en %3").arg(name, AguaraMoney::format(amount), AguaraSale::methodName(method)));
+    return id;
+}
+
+QList<ExpenseCategory> SqlCashService::expenseCategories(bool inactive) const
+{
+    QList<ExpenseCategory> result;
+    QSqlQuery q(db());
+    q.prepare(QStringLiteral("SELECT id, nombre, activo FROM categorias_gasto")
+              + (inactive ? QString() : QStringLiteral(" WHERE activo = 1")));
+    if (!exec(q))
+        return result;
+    while (q.next())
+        result << ExpenseCategory{ q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toInt() != 0 };
+    std::sort(result.begin(), result.end(), [](const ExpenseCategory &a, const ExpenseCategory &b) {
+        return QString::localeAwareCompare(a.name, b.name) < 0;
+    });
+    return result;
+}
+
+bool SqlCashService::saveExpenseCategory(const ExpenseCategory &category)
+{
+    const QString name = category.name.simplified();
+    if (name.isEmpty()) {
+        m_lastError = tr("Escriba el nombre de la categoría.");
+        return false;
+    }
+    for (const ExpenseCategory &c : expenseCategories(true)) {
+        if (c.id != category.id && c.name.compare(name, Qt::CaseInsensitive) == 0) {
+            m_lastError = tr("Ya existe la categoría %1.").arg(c.name);
+            return false;
+        }
+    }
+    QSqlQuery q(db());
+    q.prepare(category.id == 0 ? QStringLiteral("INSERT INTO categorias_gasto (nombre, activo) VALUES (?, ?)")
+                               : QStringLiteral("UPDATE categorias_gasto SET nombre = ?, activo = ? WHERE id = ?"));
+    q.addBindValue(name);
+    q.addBindValue(category.active ? 1 : 0);
+    if (category.id != 0)
+        q.addBindValue(category.id);
+    if (!exec(q))
+        return false;
+    audit(QStringLiteral("caja.categoria"), name, category.active ? tr("En uso") : tr("Fuera de uso"));
+    return true;
+}
+
+/// float + cash sales - change +- movements in cash. Voided sales don't count.
 Money SqlCashService::expectedCash(qint64 sessionId, Money openingFloat) const
 {
     Money expected = openingFloat;
@@ -362,7 +668,7 @@ Money SqlCashService::expectedCash(qint64 sessionId, Money openingFloat) const
     if (exec(refunds) && refunds.next())
         expected -= refunds.value(0).toLongLong();
     for (const CashMovement &m : movements(sessionId))
-        expected += m.type == QLatin1String(CashMovementType::In) ? m.amount : -m.amount;
+        expected += m.cashEffect();
     return expected;
 }
 
@@ -501,11 +807,12 @@ std::optional<CashSessionReport> SqlCashService::sessionReport(qint64 sessionId)
     QSqlQuery vouchers(db());
     vouchers.prepare(QStringLiteral(
         "SELECT v.caja_id, v.numero, p.medio, p.referencia, p.monto FROM ventas_pagos p"
-        " JOIN ventas v ON v.id = p.venta_id WHERE v.sesion_id = ? AND v.estado = ? AND p.medio <> ?"
+        " JOIN ventas v ON v.id = p.venta_id WHERE v.sesion_id = ? AND v.estado = ? AND p.medio <> ? AND p.medio <> ?"
         " ORDER BY p.medio, p.id"));
     vouchers.addBindValue(sessionId);
     vouchers.addBindValue(QString::fromLatin1(SaleState::Paid));
     vouchers.addBindValue(QString::fromLatin1(PaymentMethod::Cash));
+    vouchers.addBindValue(QString::fromLatin1(PaymentMethod::Account));
     if (!exec(vouchers))
         return std::nullopt;
     while (vouchers.next()) {
@@ -542,9 +849,10 @@ std::optional<CashSessionReport> SqlCashService::sessionReport(qint64 sessionId)
     QSqlQuery services(db());
     services.prepare(QStringLiteral(
         "SELECT s.servicio, s.tipo, COUNT(*),"
-        " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
+        " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 AND s.extraccion = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
         " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN 0 ELSE s.monto END) AS BIGINT),"
-        " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT)"
+        " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT),"
+        " CAST(SUM(CASE WHEN s.extraccion = 0 THEN 0 ELSE s.monto END) AS BIGINT)"
         " FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.sesion_id = ? AND v.estado = ?"
         " GROUP BY s.tipo, s.servicio ORDER BY s.tipo, s.servicio"));
     services.addBindValue(sessionId);
@@ -560,15 +868,29 @@ std::optional<CashSessionReport> SqlCashService::sessionReport(qint64 sessionId)
         t.paidOut = services.value(4).toLongLong();
         t.fees = services.value(5).toLongLong();
         t.commission = services.value(6).toLongLong();
+        t.withdrawn = services.value(7).toLongLong();
+        r.withdrawals += t.withdrawn;
         r.services << t;
     }
 
     r.movements = movements(sessionId);
     for (const CashMovement &m : r.movements) {
-        if (m.type == QLatin1String(CashMovementType::In))
+        if (!m.inCash()) {
+            PaymentVoucher v;
+            v.saleNumber = m.describe();
+            v.method = m.method;
+            v.reference = m.reference;
+            v.amount = m.amount;
+            r.vouchers << v;
+        } else if (AguaraCash::isIncoming(m.type)) {
             r.cashIn += m.amount;
-        else
+        } else {
             r.cashOut += m.amount;
+        }
     }
+    if (m_catalog)
+        r.balanceChecks = m_catalog->sessionChecks(sessionId);
+    if (m_meters)
+        r.meterChecks = m_meters->sessionChecks(sessionId);
     return r;
 }

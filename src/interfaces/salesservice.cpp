@@ -72,6 +72,8 @@ SaleTotals totals(const SaleDraft &draft)
             item.vatRate = item.service.feeVatRate;
             t.services += item.service.signedAmount();
             t.commission += item.service.commission;
+            if (item.service.withdrawal)
+                t.withdrawals += item.service.amount;
         }
         item.vat = AguaraMoney::vatIncluded(taxable, item.vatRate);
         t.gross += item.gross;
@@ -126,6 +128,8 @@ QString methodName(const QString &method)
         return QCoreApplication::translate("AguaraSale", "QR");
     if (method == QLatin1String(PaymentMethod::CreditNote))
         return QCoreApplication::translate("AguaraSale", "Nota de crédito");
+    if (method == QLatin1String(PaymentMethod::Account))
+        return QCoreApplication::translate("AguaraSale", "Cuenta corriente");
     return method;                      // one added by the store: its code is its name
 }
 

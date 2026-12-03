@@ -1,10 +1,12 @@
 #include "sqlcustomerservice.h"
+#include "accountledger.h"
 #include "connectionmonitor.h"
 
 #include "errors.h"
 
 #include <formcheck.h>
 #include <livesearch.h>
+#include <salesservice.h>
 #include <userservice.h>
 
 #include <QSqlError>
@@ -13,7 +15,8 @@
 
 namespace {
 
-const char *const kColumns = "id, nombre, tipo_documento, documento, direccion, telefono, correo, activo";
+const char *const kColumns = "id, nombre, tipo_documento, documento, direccion, telefono, correo, activo,"
+                             " credito, limite_credito, saldo";
 
 Customer read(const QSqlQuery &q)
 {
@@ -26,6 +29,9 @@ Customer read(const QSqlQuery &q)
     c.phone = q.value(5).toString();
     c.email = q.value(6).toString();
     c.active = q.value(7).toInt() != 0;
+    c.credit = q.value(8).toInt() != 0;
+    c.creditLimit = q.value(9).toLongLong();
+    c.balance = q.value(10).toLongLong();
     return c;
 }
 
@@ -211,5 +217,110 @@ bool SqlCustomerService::importCustomers(const QList<Customer> &customers, int *
         *saved = customers.size();
     audit(QStringLiteral("cliente.importar"), 0, tr("%1 clientes").arg(customers.size()));
     emit changed();
+    return true;
+}
+
+bool SqlCustomerService::setCredit(qint64 id, bool credit, Money limit)
+{
+    if (credit && limit <= 0) {
+        m_lastError = tr("Indique el límite de crédito: hasta cuánto puede deber.");
+        return false;
+    }
+    const std::optional<Customer> c = customer(id);
+    if (!c)
+        return false;
+    QSqlQuery q(db());
+    q.prepare(QStringLiteral("UPDATE clientes SET credito = ?, limite_credito = ? WHERE id = ?"));
+    q.addBindValue(credit ? 1 : 0);
+    q.addBindValue(credit ? limit : 0);
+    q.addBindValue(id);
+    if (!exec(q))
+        return false;
+    audit(QStringLiteral("cliente.credito"), id, credit ? tr("%1: límite Gs. %2").arg(c->name, AguaraMoney::format(limit))
+                                                        : tr("%1: sin cuenta corriente").arg(c->name));
+    return true;
+}
+
+QList<CustomerMovement> SqlCustomerService::accountMovements(qint64 id, const QDate &from, const QDate &to) const
+{
+    QList<CustomerMovement> result;
+    QString sql = QStringLiteral(
+        "SELECT m.id, m.fecha, m.tipo, m.monto, m.saldo, v.caja_id, v.numero, d.id, c.nombre, m.usuario, m.nota"
+        " FROM cliente_movimientos m LEFT JOIN ventas v ON v.id = m.venta_id"
+        " LEFT JOIN devoluciones d ON d.id = m.devolucion_id"
+        " LEFT JOIN caja_movimientos cm ON cm.id = m.caja_movimiento_id"
+        " LEFT JOIN sesiones_caja s ON s.id = cm.sesion_id LEFT JOIN cajas c ON c.id = s.caja_id"
+        " WHERE m.cliente_id = ?");
+    QVariantList values { id };
+    const auto time = [this](const QDateTime &when) {
+        return m_monitor->isPostgres() ? QVariant(when) : QVariant(when.toString(QStringLiteral("yyyy-MM-ddTHH:mm:ss")));
+    };
+    if (from.isValid()) {
+        sql += QStringLiteral(" AND m.fecha >= ?");
+        values << time(from.startOfDay());
+    }
+    if (to.isValid()) {
+        sql += QStringLiteral(" AND m.fecha < ?");
+        values << time(to.addDays(1).startOfDay());
+    }
+    QSqlQuery q(db());
+    q.prepare(sql + QStringLiteral(" ORDER BY m.id"));
+    for (const QVariant &v : values)
+        q.addBindValue(v);
+    if (!exec(q))
+        return result;
+    while (q.next()) {
+        CustomerMovement m;
+        m.id = q.value(0).toLongLong();
+        m.when = q.value(1).toDateTime();
+        m.type = q.value(2).toString();
+        m.amount = q.value(3).toLongLong();
+        m.balance = q.value(4).toLongLong();
+        const QString sale = q.value(6).isNull() ? QString()
+                                                 : AguaraSale::formatNumber(q.value(5).toLongLong(), q.value(6).toLongLong());
+        if (!q.value(7).isNull())
+            m.document = tr("Devolución de la venta %1").arg(sale);
+        else if (!sale.isEmpty())
+            m.document = tr("Venta %1").arg(sale);
+        else
+            m.document = q.value(8).toString();
+        m.user = q.value(9).toString();
+        m.note = q.value(10).toString();
+        result << m;
+    }
+    return result;
+}
+
+bool SqlCustomerService::adjustAccount(qint64 id, Money amount, const QString &reason)
+{
+    if (amount == 0) {
+        m_lastError = tr("El ajuste no puede ser cero.");
+        return false;
+    }
+    if (reason.trimmed().isEmpty()) {
+        m_lastError = tr("Indique el motivo del ajuste.");
+        return false;
+    }
+    if (m_monitor->connectionBroken())
+        m_monitor->reconnect();
+    if (!db().transaction()) {
+        m_lastError = AguaraErrors::logAndExplain(db().lastError(), QStringLiteral("BEGIN"));
+        return false;
+    }
+    m_inTransaction = true;
+    AccountLedger ledger(m_monitor, m_connectionName, &m_lastError, m_users);
+    const bool done = ledger.customer(id, CustomerMovementType::Adjustment, amount, reason);
+    m_inTransaction = false;
+    QSqlDatabase database = db();
+    if (!done) {
+        database.rollback();
+        return false;
+    }
+    if (!database.commit()) {
+        m_lastError = AguaraErrors::logAndExplain(database.lastError(), QStringLiteral("COMMIT"));
+        database.rollback();
+        return false;
+    }
+    audit(QStringLiteral("cliente.ajuste_cuenta"), id, tr("Gs. %1: %2").arg(AguaraMoney::format(amount), reason.trimmed()));
     return true;
 }

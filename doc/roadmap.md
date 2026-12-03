@@ -212,7 +212,7 @@ Es el corazón del sistema.
   - pie de texto;
   - pendiente: texto aportado por los módulos (por ejemplo, el MTCN de un giro). Llega con `SaleItemProvider`, que todavía no existe; `PrintService::printReceipt()` ya imprime cualquier `Receipt`.
 - [x] Reimpresión con la marca "COPIA", que requiere permiso. El primer ticket que sale es el original, aunque la impresora haya fallado al cobrar (`ventas.impresiones`).
-- [x] Prueba de impresión desde la configuración del puesto (Preferencias > Impresora y comercio).
+- [x] Prueba de impresión desde la configuración del puesto (Preferencias > Impresoras).
 - [x] Cajón de dinero: se abre al cobrar en efectivo, o a mano con permiso y queda auditado.
 - [ ] **Probar con una térmica y un cajón reales.** El código está probado byte por byte, pero todavía no se imprimió en una impresora de verdad: la página de códigos 850, el corte y el pulso se confirman en el hardware.
 - [ ] Verificar los drivers de las impresoras elegidas en Windows 7 (Epson TM-T20, Bixolon y genéricas chinas de 80 mm).
@@ -231,7 +231,7 @@ Es el corazón del sistema.
   - Búsqueda rápida y "consumidor final" por defecto.
   - Se usan para la factura (fase 8) y la cuenta corriente.
 - [x] **Devoluciones** de ventas anteriores, buscando la venta por número. La devolución puede ser parcial. Repone el stock, devuelve el dinero por el mismo medio o como nota de crédito (interna, con saldo, usable como medio de pago), y requiere permiso.
-- [ ] *(Opcional)* **Cuenta corriente** ("fiado"): venta a crédito para clientes habilitados, con límite, cobro de cuotas o saldos y estado de cuenta.
+- [x] **Cuenta corriente** ("fiado"): venta a crédito para clientes habilitados, con límite, cobro de saldos y señas, y estado de cuenta (1.1.0-beta).
 
 ### Fase 6: Reportes *(M)*
 
@@ -284,13 +284,13 @@ Con las **fases 0 a 6** más este hito, el sistema sirve para un comercio de ven
 Salen de las tablas del diagrama y de lo habitual en comercios de Paraguay. Cada uno es un módulo independiente, que se instala solo donde se usa.
 
 **Telefonía** (`telefonia_operadoras`, `telefonia_lineas`, `ventas_item_minicarga`, `ventas_item_activacion`, `telefonia_activaciones_metas`)
-- [ ] Líneas propias del comercio por operadora, con su **saldo de minicarga** y su **saldo de billetera**.
-- [ ] Venta de **minicarga**: descuenta del saldo de la línea, registra la comisión y suma la línea a la venta.
+- [x] Líneas propias del comercio con su **saldo** (cuentas de proveedor, en el core): cada servicio que usa una cuenta mueve su saldo, con mínimo a mantener y control al cierre.
+- [x] Venta de **minicarga**: descuenta del saldo de la línea, registra la comisión y suma la línea a la venta.
 - [ ] **Activaciones de chip** con número de formulario, y **metas y bonos** por período.
 - [ ] **Billeteras móviles** (`billeteras_operaciones`, `billeteras_transacciones`): carga y retiro de dinero de clientes, con comisión al cliente y ganancia.
   - El efectivo entra o sale de la caja, y el saldo de la billetera se mueve en sentido contrario. Las dos cosas se concilian al cierre mediante `CashBalanceProvider`.
-- [ ] Recarga de saldo de las líneas propias, como compra al operador.
-- [ ] Reportes de comisiones, avance de metas y saldos.
+- [x] Recarga de saldo de las líneas propias, como compra al operador (pago a proveedor, desde la caja o por banco).
+- [x] Reportes de comisiones por mes y de saldos. Falta el avance de metas.
 
 **Cobranza de servicios** (`pagos_procesadores`, `pagos_servicios`, `pagos_transacciones`)
 - [ ] Cobro de facturas de servicios (ANDE, ESSAP, telefonía, cable) por redes de cobranza, con el procesador y su comisión.
@@ -302,7 +302,7 @@ Salen de las tablas del diagrama y de lo habitual en comercios de Paraguay. Cada
 - [ ] La operación real se hace en el sistema del agente de Western Union. AguaraPOS registra la caja, el comprobante y los reportes.
 
 **Servicios** (`servicios_simples`, `servicios_continuos`, `ventas_item_servicios_varios`, `ventas_item_servicio_continuo`)
-- [ ] Servicios de una vez, como fotocopias o impresiones, con vendedor y comisión.
+- [ ] Servicios de una vez, como fotocopias o impresiones, con vendedor y comisión. Hecho: los **contadores** de las fotocopiadoras, comparados con lo vendido.
 - [ ] **Servicios continuos** o suscripciones (por ejemplo, alquileres o internet), con período, renovación automática, avisos de vencimiento y reporte de cobros pendientes.
 
 ### Fase 8: Comprobantes fiscales *(L)*
@@ -362,6 +362,6 @@ Fase 0 ─► Fase 1 ─┬─► Fase 2 ───────────┐
 | 3 | ¿Qué impresora térmica y qué cajón se van a usar? | Comprar una ESC/POS de 80 mm de marca conocida para probar desde la fase 4. |
 | 4 | ¿Se permite stock negativo? | **Decidido:** sí, con aviso y registro. |
 | 5 | ¿Qué sistemas externos opera realmente el comercio: operadoras, redes de cobranza, Western Union? | Hacer solo esos módulos y en ese orden. |
-| 6 | ¿Hace falta cuenta corriente ("fiado") en la v1.0? | **Decidido:** no. |
+| 6 | ¿Hace falta cuenta corriente ("fiado")? | **Decidido:** no en la v1.0; sí desde la 1.1.0-beta, con límite por cliente y señas, porque la planilla del comercio la lleva. |
 | 7 | ¿Dónde corre PostgreSQL y qué sistema tienen las cajas? | **Decidido:** en una de las cajas, con Windows 7 de 32 bits, así que PostgreSQL 10.23. Las copias fuera del local quedan para más adelante. |
 | 8 | ¿Cómo llegan las actualizaciones? | **Decidido:** parches que se aplican a mano en cada equipo. Un equipo sin actualizar no entra a una base más nueva. |

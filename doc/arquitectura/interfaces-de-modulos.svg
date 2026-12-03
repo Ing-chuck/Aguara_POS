@@ -63,7 +63,7 @@
 <line x1="1090" y1="359" x2="1330" y2="359" stroke="#CBD2D9"/>
 <text x="1100" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">notify(msg)</text>
 <text x="1100" y="397" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">keepOpenChanged()</text>
-<text x="70" y="465" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">Cada interfaz tiene un ID que termina en el nivel de API: org.AguaraPOS.ModuleInterface/11.</text>
+<text x="70" y="465" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">Cada interfaz tiene un ID que termina en el nivel de API: org.AguaraPOS.ModuleInterface/12.</text>
 <text x="70" y="485" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">El core lee ese ID de los metadatos del plugin: con otro nivel lo salta, sin cargar su código.</text>
 <text x="70" y="505" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">Servicios por service&lt;T&gt;(): Product, Inventory, User, Cash, Sales, Print, Customer, Return, Report, Promotion, ServiceCatalog e Invoice.</text>
 <rect x="40" y="545" width="1320" height="95" rx="6" ry="6" fill="#FFFFFF" stroke="#B84A0A" stroke-width="1.2"/>

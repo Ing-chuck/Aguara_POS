@@ -25,6 +25,7 @@ private:
     void add();
     void editSelected();
     void toggleSelected();
+    void showAccount();
 
     CustomerService *customers;
     UserService *users;

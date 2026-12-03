@@ -7,7 +7,9 @@
 
 #include <cashservice.h>
 #include <inventoryservice.h>
+#include <customerservice.h>
 #include <invoiceservice.h>
+#include <meterservice.h>
 #include <returnservice.h>
 #include <salesservice.h>
 #include <servicecatalog.h>
@@ -60,11 +62,30 @@ ReportDefinition report(const QString &id, const QString &title, const QString &
     return d;
 }
 
-QString movementName(const QString &type)
+QString providerMovementName(const QString &type)
 {
-    if (type == QLatin1String(CashMovementType::In))
-        return QObject::tr("Ingreso");
-    return type == QLatin1String(CashMovementType::Out) ? QObject::tr("Egreso") : QObject::tr("Retiro");
+    if (type == QLatin1String(ProviderMovementType::Sale))
+        return QObject::tr("Venta");
+    if (type == QLatin1String(ProviderMovementType::Void))
+        return QObject::tr("Anulación");
+    if (type == QLatin1String(ProviderMovementType::Payment))
+        return QObject::tr("Pago o compra de saldo");
+    if (type == QLatin1String(ProviderMovementType::Commission))
+        return QObject::tr("Comisión acreditada");
+    return QObject::tr("Ajuste");
+}
+
+QString customerMovementName(const QString &type)
+{
+    if (type == QLatin1String(CustomerMovementType::Sale))
+        return QObject::tr("Compra a cuenta");
+    if (type == QLatin1String(CustomerMovementType::Payment))
+        return QObject::tr("Pago o seña");
+    if (type == QLatin1String(CustomerMovementType::Void))
+        return QObject::tr("Anulación");
+    if (type == QLatin1String(CustomerMovementType::Return))
+        return QObject::tr("Devolución");
+    return QObject::tr("Ajuste");
 }
 
 } // namespace
@@ -97,6 +118,7 @@ const QList<SqlReportService::Entry> &SqlReportService::entries()
     using namespace ReportFilters;
     static const QString sales = tr("Ventas"), till = tr("Caja"), stock = tr("Inventario"), tax = tr("Impositivo");
     static const QString audit = tr("Auditoría"), costs = QString::fromLatin1(kCosts), services = tr("Servicios");
+    static const QString customers = tr("Clientes");
     static const QList<Entry> list = {
         { report(QStringLiteral("ventas.periodo"), tr("Ventas por día"), sales, Dates | Register | User), &SqlReportService::salesByDay },
         { report(QStringLiteral("ventas.hora"), tr("Ventas por hora"), sales, Dates | Register | User), &SqlReportService::salesByHour },
@@ -110,9 +132,18 @@ const QList<SqlReportService::Entry> &SqlReportService::entries()
         { report(QStringLiteral("margen.rubro"), tr("Margen por rubro"), sales, Dates | Register | User | Category, costs), &SqlReportService::marginByCategory },
         { report(QStringLiteral("servicios.resumen"), tr("Servicios por proveedor"), services, Dates | Register | User), &SqlReportService::servicesSummary },
         { report(QStringLiteral("servicios.detalle"), tr("Operaciones de servicios"), services, Dates | Register | User | Text, QString(), tr("Teléfono, NIS, servicio...")), &SqlReportService::servicesDetail },
+        { report(QStringLiteral("servicios.comisiones"), tr("Comisiones por mes"), services, Dates | Register), &SqlReportService::commissionsByMonth },
+        { report(QStringLiteral("saldos.proveedores"), tr("Saldos de proveedores"), services, 0), &SqlReportService::providerBalances },
+        { report(QStringLiteral("saldos.movimientos"), tr("Movimientos de saldos"), services, Dates | Text, QString(), tr("Cuenta (vacío: todas)")), &SqlReportService::providerMovements },
         { report(QStringLiteral("caja.sesiones"), tr("Sesiones de caja"), till, Dates | Register | User), &SqlReportService::cashSessions },
         { report(QStringLiteral("caja.movimientos"), tr("Movimientos de efectivo"), till, Dates | Register | User), &SqlReportService::cashMovements },
         { report(QStringLiteral("caja.anulaciones"), tr("Anulaciones y devoluciones"), till, Dates | Register), &SqlReportService::voidsAndReturns },
+        { report(QStringLiteral("caja.dia"), tr("Arqueo de todas las cajas"), till, Dates | Register), &SqlReportService::dailyCash },
+        { report(QStringLiteral("caja.gastos"), tr("Gastos por categoría"), till, Dates | Register), &SqlReportService::expensesByCategory },
+        { report(QStringLiteral("caja.contadores"), tr("Control de fotocopiadoras"), till, Dates), &SqlReportService::meterReport },
+        { report(QStringLiteral("ganancia.periodo"), tr("Ganancia del período"), sales, Dates | Register, costs), &SqlReportService::profit },
+        { report(QStringLiteral("clientes.saldos"), tr("Saldos de clientes"), customers, 0), &SqlReportService::customerBalances },
+        { report(QStringLiteral("clientes.estado"), tr("Estado de cuenta"), customers, Dates | Text, QString(), tr("Nombre o documento del cliente")), &SqlReportService::customerStatement },
         { report(QStringLiteral("stock.valorizado"), tr("Stock valorizado"), stock, Category, costs), &SqlReportService::stockValue },
         { report(QStringLiteral("stock.minimo"), tr("Bajo el mínimo"), stock, Category), &SqlReportService::stockLow },
         { report(QStringLiteral("stock.sin_movimiento"), tr("Sin movimiento"), stock, Category | Days), &SqlReportService::stockIdle },
@@ -714,20 +745,33 @@ bool SqlReportService::cashMovements(const ReportFilter &f, ReportResult *r)
     }
     QSqlQuery q(db());
     if (!run(q, QStringLiteral(
-            "SELECT m.fecha, c.nombre, m.tipo, m.monto, m.motivo, m.usuario FROM caja_movimientos m"
-            " JOIN sesiones_caja s ON s.id = m.sesion_id JOIN cajas c ON c.id = s.caja_id WHERE 1 = 1") + where
+            "SELECT m.fecha, c.nombre, m.tipo, m.monto, m.motivo, m.usuario, m.categoria, m.medio, m.referencia,"
+            " cl.nombre, pc.nombre, oc.nombre FROM caja_movimientos m"
+            " JOIN sesiones_caja s ON s.id = m.sesion_id JOIN cajas c ON c.id = s.caja_id"
+            " LEFT JOIN clientes cl ON cl.id = m.cliente_id LEFT JOIN proveedor_cuentas pc ON pc.id = m.cuenta_id"
+            " LEFT JOIN caja_movimientos om ON om.id = m.contraparte_id LEFT JOIN sesiones_caja os ON os.id = om.sesion_id"
+            " LEFT JOIN cajas oc ON oc.id = os.caja_id WHERE 1 = 1") + where
             + QStringLiteral(" ORDER BY m.fecha DESC"), values))
         return false;
     r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Caja"), ReportCell::Text }, { tr("Tipo"), ReportCell::Text },
                    { tr("Monto"), ReportCell::Money }, { tr("Motivo"), ReportCell::Text }, { tr("Usuario"), ReportCell::Text } };
     Money total = 0;
     while (q.next()) {
-        const QString type = q.value(2).toString();
-        const Money amount = type == QLatin1String(CashMovementType::In) ? q.value(3).toLongLong() : -q.value(3).toLongLong();
-        r->rows << Row{ q.value(0).toDateTime(), q.value(1), movementName(type), amount, q.value(4), q.value(5) };
-        total += amount;
+        CashMovement m;
+        m.type = q.value(2).toString();
+        m.amount = q.value(3).toLongLong();
+        m.category = q.value(6).toString();
+        m.method = q.value(7).toString();
+        m.reference = q.value(8).toString();
+        m.customerName = q.value(9).toString();
+        m.accountName = q.value(10).toString();
+        m.counterpart = q.value(11).toString();
+        const Money amount = AguaraCash::isIncoming(m.type) ? m.amount : -m.amount;
+        r->rows << Row{ q.value(0).toDateTime(), q.value(1), m.describe(), amount, q.value(4), q.value(5) };
+        total += m.cashEffect();
     }
-    r->totals = Row{ tr("Total"), QVariant(), QVariant(), total, QVariant(), QVariant() };
+    r->totals = Row{ tr("Total en efectivo"), QVariant(), QVariant(), total, QVariant(), QVariant() };
+    r->note = tr("El total es lo que movió el cajón: un cobro de cuenta con tarjeta o transferencia figura, pero no suma.");
     return true;
 }
 
@@ -1063,9 +1107,10 @@ bool SqlReportService::servicesSummary(const ReportFilter &f, ReportResult *r)
     QSqlQuery q(db());
     if (!run(q, QStringLiteral(
             "SELECT s.servicio, s.tipo, COUNT(*),"
-            " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
+            " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 AND s.extraccion = 0 THEN s.monto ELSE 0 END) AS BIGINT),"
             " CAST(SUM(CASE WHEN s.pago_al_cliente = 0 THEN 0 ELSE s.monto END) AS BIGINT),"
-            " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT)"
+            " CAST(SUM(s.cargo) AS BIGINT), CAST(SUM(s.comision) AS BIGINT),"
+            " CAST(SUM(CASE WHEN s.extraccion = 0 THEN 0 ELSE s.monto END) AS BIGINT)"
             " FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
             + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values)
             + QStringLiteral(" GROUP BY s.tipo, s.servicio ORDER BY s.tipo, s.servicio"), values))
@@ -1073,23 +1118,25 @@ bool SqlReportService::servicesSummary(const ReportFilter &f, ReportResult *r)
     r->columns = { { tr("Servicio"), ReportCell::Text }, { tr("Tipo"), ReportCell::Text }, { tr("Operaciones"), ReportCell::Integer },
                    { tr("Cobrado"), ReportCell::Money }, { tr("Pagado"), ReportCell::Money },
                    { tr("A rendir"), ReportCell::Money }, { tr("Cargos"), ReportCell::Money },
-                   { tr("Comisión"), ReportCell::MilliMoney } };
+                   { tr("Comisión"), ReportCell::MilliMoney }, { tr("Extracciones"), ReportCell::Money } };
     qint64 count = 0;
-    Money collected = 0, paid = 0, fees = 0;
+    Money collected = 0, paid = 0, fees = 0, withdrawn = 0;
     MilliMoney commission = 0;
     while (q.next()) {
         const Money in = q.value(3).toLongLong(), out = q.value(4).toLongLong();
         r->rows << Row{ q.value(0), q.value(1), q.value(2).toLongLong(), in, out, in - out, q.value(5).toLongLong(),
-                        q.value(6).toLongLong() };
+                        q.value(6).toLongLong(), q.value(7).toLongLong() };
         count += q.value(2).toLongLong();
         collected += in;
         paid += out;
         fees += q.value(5).toLongLong();
         commission += q.value(6).toLongLong();
+        withdrawn += q.value(7).toLongLong();
     }
-    r->totals = Row{ tr("Total"), QVariant(), count, collected, paid, collected - paid, fees, commission };
+    r->totals = Row{ tr("Total"), QVariant(), count, collected, paid, collected - paid, fees, commission, withdrawn };
     r->note = tr("A rendir: lo cobrado para el proveedor menos lo que se pagó por él. La comisión es exacta, "
-                 "con milésimas: se redondea al cobrarla. Las ventas anuladas no cuentan.");
+                 "con milésimas: se redondea al cobrarla. Las ventas anuladas no cuentan. Extracciones: el "
+                 "efectivo entregado por tarjetas, que entra con los comprobantes.");
     return true;
 }
 
@@ -1107,26 +1154,421 @@ bool SqlReportService::servicesDetail(const ReportFilter &f, ReportResult *r)
     QSqlQuery q(db());
     if (!run(q, QStringLiteral(
             "SELECT v.fecha, v.caja_id, v.numero, s.servicio, s.datos, s.pago_al_cliente, s.monto, s.cargo, s.comision,"
-            " v.usuario FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
+            " v.usuario, s.extraccion FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
             + where + QStringLiteral(" ORDER BY v.fecha, s.id"), values))
         return false;
     r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Venta"), ReportCell::Text }, { tr("Servicio"), ReportCell::Text },
                    { tr("Datos"), ReportCell::Text }, { tr("Cobrado"), ReportCell::Money }, { tr("Pagado"), ReportCell::Money },
-                   { tr("Cargo"), ReportCell::Money }, { tr("Comisión"), ReportCell::MilliMoney }, { tr("Cajero"), ReportCell::Text } };
-    Money collected = 0, paid = 0, fees = 0;
+                   { tr("Cargo"), ReportCell::Money }, { tr("Comisión"), ReportCell::MilliMoney }, { tr("Cajero"), ReportCell::Text },
+                   { tr("Extracción"), ReportCell::Money } };
+    Money collected = 0, paid = 0, fees = 0, withdrawn = 0;
     MilliMoney commission = 0;
     while (q.next()) {
         const bool payout = q.value(5).toInt() != 0;
+        const bool withdrawal = q.value(10).toInt() != 0;
         const Money amount = q.value(6).toLongLong();
         r->rows << Row{ q.value(0).toDateTime(), AguaraSale::formatNumber(q.value(1).toLongLong(), q.value(2).toLongLong()),
                         q.value(3), AguaraService::dataText(SaleJson::toServiceData(q.value(4).toString().toUtf8())),
-                        payout ? QVariant() : QVariant(amount), payout ? QVariant(amount) : QVariant(),
-                        q.value(7).toLongLong(), q.value(8).toLongLong(), q.value(9) };
-        (payout ? paid : collected) += amount;
+                        payout || withdrawal ? QVariant() : QVariant(amount), payout ? QVariant(amount) : QVariant(),
+                        q.value(7).toLongLong(), q.value(8).toLongLong(), q.value(9),
+                        withdrawal ? QVariant(amount) : QVariant() };
+        if (withdrawal)
+            withdrawn += amount;
+        else
+            (payout ? paid : collected) += amount;
         fees += q.value(7).toLongLong();
         commission += q.value(8).toLongLong();
     }
-    r->totals = Row{ tr("Total"), QVariant(), QVariant(), QVariant(), collected, paid, fees, commission, QVariant() };
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), QVariant(), collected, paid, fees, commission, QVariant(), withdrawn };
+    return true;
+}
+
+// --- the store's controls ------------------------------------------------------
+
+/// Every session of the days asked, each register a row: what the spreadsheet's
+/// "arqueo" sheet added up by hand.
+bool SqlReportService::dailyCash(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values;
+    QString where = dateClause(QStringLiteral("s.apertura"), f, &values);
+    if (f.registerId != 0) {
+        where += QStringLiteral(" AND s.caja_id = ?");
+        values << f.registerId;
+    }
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral("SELECT s.id, c.nombre, s.apertura, s.usuario_apertura, s.fondo, s.estado, s.esperado, s.contado,"
+                               " s.diferencia FROM sesiones_caja s JOIN cajas c ON c.id = s.caja_id WHERE 1 = 1")
+                    + where + QStringLiteral(" ORDER BY s.apertura, c.nombre"), values))
+        return false;
+    struct Session {
+        qint64 id;
+        Row row;
+        bool closed;
+    };
+    QList<Session> sessions;
+    QStringList ids;
+    while (q.next()) {
+        const bool closed = q.value(5).toString() != QLatin1String("abierta");
+        sessions << Session{ q.value(0).toLongLong(),
+                             Row{ q.value(1), q.value(2).toDateTime(), q.value(3), q.value(4).toLongLong(), Money(0), Money(0),
+                                  Money(0), Money(0), Money(0), Money(0), Money(0),
+                                  closed ? q.value(6) : QVariant(), closed ? q.value(7) : QVariant(), closed ? q.value(8) : QVariant() },
+                             closed };
+        ids << QString::number(q.value(0).toLongLong());
+    }
+    q.finish();
+    enum { Float = 3, CashSales, Others, In, Transfers, Out, Withdrawn, Refunds, Expected, Counted, Difference };
+    r->columns = { { tr("Caja"), ReportCell::Text }, { tr("Apertura"), ReportCell::DateTime }, { tr("Cajero"), ReportCell::Text },
+                   { tr("Fondo"), ReportCell::Money }, { tr("Ventas en efectivo"), ReportCell::Money },
+                   { tr("Otros medios"), ReportCell::Money }, { tr("Ingresos"), ReportCell::Money },
+                   { tr("Transferencias"), ReportCell::Money }, { tr("Egresos"), ReportCell::Money },
+                   { tr("Retiros"), ReportCell::Money }, { tr("Devoluciones"), ReportCell::Money },
+                   { tr("Esperado"), ReportCell::Money }, { tr("Contado"), ReportCell::Money }, { tr("Diferencia"), ReportCell::Money } };
+    if (!sessions.isEmpty()) {
+        const QString in = ids.join(QLatin1Char(','));
+        QHash<qint64, int> index;
+        for (int i = 0; i < sessions.size(); ++i)
+            index.insert(sessions.at(i).id, i);
+        const auto add = [&](qint64 session, int column, Money amount) {
+            const auto found = index.constFind(session);
+            if (found != index.constEnd()) {
+                Row &row = sessions[found.value()].row;
+                row[column] = row.at(column).toLongLong() + amount;
+            }
+        };
+        QSqlQuery pay(db());
+        if (!run(pay, QStringLiteral("SELECT v.sesion_id, p.medio, CAST(SUM(p.monto - p.vuelto) AS BIGINT) FROM ventas_pagos p"
+                                     " JOIN ventas v ON v.id = p.venta_id WHERE v.estado = ? AND v.sesion_id IN (%1)"
+                                     " GROUP BY v.sesion_id, p.medio").arg(in), { QString::fromLatin1(SaleState::Paid) }))
+            return false;
+        while (pay.next())
+            add(pay.value(0).toLongLong(), pay.value(1).toString() == QLatin1String(PaymentMethod::Cash) ? CashSales : Others,
+                pay.value(2).toLongLong());
+        QSqlQuery moves(db());
+        if (!run(moves, QStringLiteral("SELECT sesion_id, tipo, medio, CAST(SUM(monto) AS BIGINT) FROM caja_movimientos"
+                                       " WHERE sesion_id IN (%1) GROUP BY sesion_id, tipo, medio").arg(in), {}))
+            return false;
+        while (moves.next()) {
+            const qint64 session = moves.value(0).toLongLong();
+            const QString type = moves.value(1).toString();
+            const Money amount = moves.value(3).toLongLong();
+            if (moves.value(2).toString() != QLatin1String(PaymentMethod::Cash))
+                add(session, Others, amount);
+            else if (type == QLatin1String(CashMovementType::TransferIn))
+                add(session, Transfers, amount);
+            else if (type == QLatin1String(CashMovementType::TransferOut))
+                add(session, Transfers, -amount);
+            else if (type == QLatin1String(CashMovementType::Withdrawal))
+                add(session, Withdrawn, -amount);
+            else if (AguaraCash::isIncoming(type))
+                add(session, In, amount);
+            else
+                add(session, Out, -amount);
+        }
+        QSqlQuery back(db());
+        if (!run(back, QStringLiteral("SELECT sesion_id, CAST(SUM(pagado) AS BIGINT) FROM devoluciones WHERE medio = ?"
+                                      " AND sesion_id IN (%1) GROUP BY sesion_id").arg(in), { QString::fromLatin1(PaymentMethod::Cash) }))
+            return false;
+        while (back.next())
+            add(back.value(0).toLongLong(), Refunds, -back.value(1).toLongLong());
+    }
+    Row totals(r->columns.size());
+    totals[0] = tr("Total");
+    for (const Session &s : qAsConst(sessions)) {
+        r->rows << s.row;
+        for (int column = Float; column < r->columns.size(); ++column) {
+            if (!s.row.at(column).isNull())
+                totals[column] = totals.at(column).toLongLong() + s.row.at(column).toLongLong();
+        }
+    }
+    r->totals = totals;
+    r->note = tr("Una sesión abierta no muestra lo esperado: el arqueo es a ciegas. Las transferencias entre cajas "
+                 "suman cero en el total. Otros medios: tarjetas, transferencias y cuenta corriente, que no están en el cajón.");
+    return true;
+}
+
+bool SqlReportService::expensesByCategory(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values = { QString::fromLatin1(CashMovementType::Out) };
+    QString where = dateClause(QStringLiteral("m.fecha"), f, &values);
+    if (f.registerId != 0) {
+        where += QStringLiteral(" AND s.caja_id = ?");
+        values << f.registerId;
+    }
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral("SELECT COALESCE(m.categoria, ''), COUNT(*), CAST(SUM(m.monto) AS BIGINT) FROM caja_movimientos m"
+                               " JOIN sesiones_caja s ON s.id = m.sesion_id WHERE m.tipo = ?") + where
+                    + QStringLiteral(" GROUP BY COALESCE(m.categoria, '')"), values))
+        return false;
+    r->columns = { { tr("Categoría"), ReportCell::Text }, { tr("Egresos"), ReportCell::Integer }, { tr("Monto"), ReportCell::Money } };
+    qint64 count = 0;
+    Money total = 0;
+    while (q.next()) {
+        const QString name = q.value(0).toString();
+        r->rows << Row{ name.isEmpty() ? tr("(sin categoría)") : name, q.value(1).toLongLong(), q.value(2).toLongLong() };
+        count += q.value(1).toLongLong();
+        total += q.value(2).toLongLong();
+    }
+    sortByAmount(&r->rows, 2);
+    r->totals = Row{ tr("Total"), count, total };
+    r->note = tr("Los egresos de las cajas. Los pagos a proveedores de servicios, las transferencias y los retiros "
+                 "al cofre no son gastos y no están.");
+    return true;
+}
+
+/// What the day's spreadsheet called "ganancia": margins, the services' fees
+/// and commissions, less the expenses.
+bool SqlReportService::profit(const ReportFilter &f, ReportResult *r)
+{
+    QList<Line> all;
+    if (!lines(f, &all))
+        return false;
+    Money sales = 0, costs = 0;
+    for (const Line &line : qAsConst(all)) {
+        sales += line.amount;
+        costs += line.cost;
+    }
+
+    QVariantList values = { QString::fromLatin1(SaleState::Paid) };
+    QSqlQuery services(db());
+    if (!run(services, QStringLiteral("SELECT CAST(COALESCE(SUM(s.cargo), 0) AS BIGINT), CAST(COALESCE(SUM(s.comision), 0) AS BIGINT)"
+                                      " FROM ventas_servicios s JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
+                           + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values), values)
+        || !services.next())
+        return false;
+    const Money fees = services.value(0).toLongLong();
+    const Money commission = (services.value(1).toLongLong() + 500) / 1000;
+    services.finish();
+
+    values = { QString::fromLatin1(ProviderMovementType::Payment) };
+    QString where = dateClause(QStringLiteral("m.fecha"), f, &values);
+    if (f.registerId != 0) {
+        where += QStringLiteral(" AND s.caja_id = ?");
+        values << f.registerId;
+    }
+    QSqlQuery bought(db());
+    if (!run(bought, QStringLiteral("SELECT CAST(COALESCE(SUM(m.monto - m.pagado), 0) AS BIGINT) FROM proveedor_movimientos m"
+                                    " LEFT JOIN caja_movimientos cm ON cm.id = m.caja_movimiento_id"
+                                    " LEFT JOIN sesiones_caja s ON s.id = cm.sesion_id WHERE m.tipo = ? AND m.pagado > 0") + where, values)
+        || !bought.next())
+        return false;
+    const Money discount = bought.value(0).toLongLong();
+    bought.finish();
+
+    values = { QString::fromLatin1(CashMovementType::Out) };
+    where = dateClause(QStringLiteral("m.fecha"), f, &values);
+    if (f.registerId != 0) {
+        where += QStringLiteral(" AND s.caja_id = ?");
+        values << f.registerId;
+    }
+    QSqlQuery expenses(db());
+    if (!run(expenses, QStringLiteral("SELECT COALESCE(m.categoria, ''), CAST(SUM(m.monto) AS BIGINT) FROM caja_movimientos m"
+                                      " JOIN sesiones_caja s ON s.id = m.sesion_id WHERE m.tipo = ?") + where
+                           + QStringLiteral(" GROUP BY COALESCE(m.categoria, '') ORDER BY COALESCE(m.categoria, '')"), values))
+        return false;
+
+    r->columns = { { tr("Concepto"), ReportCell::Text }, { tr("Importe"), ReportCell::Money } };
+    r->rows << Row{ tr("Ventas de artículos"), sales } << Row{ tr("Costo de lo vendido"), -costs }
+            << Row{ tr("Margen de artículos"), sales - costs } << Row{ tr("Cargos de servicios"), fees }
+            << Row{ tr("Comisiones de servicios"), commission } << Row{ tr("Descuento en compras de saldo"), discount };
+    const Money gross = sales - costs + fees + commission + discount;
+    r->rows << Row{ tr("Ganancia bruta"), gross };
+    Money spent = 0, owner = 0;
+    while (expenses.next()) {
+        const QString name = expenses.value(0).toString();
+        const Money amount = expenses.value(1).toLongLong();
+        if (name == AguaraCash::ownerCategory()) {
+            owner += amount;
+            continue;
+        }
+        r->rows << Row{ tr("Gasto: %1").arg(name.isEmpty() ? tr("sin categoría") : name), -amount };
+        spent += amount;
+    }
+    r->rows << Row{ tr("Total de gastos"), -spent };
+    r->totals = Row{ tr("Ganancia neta"), gross - spent };
+    if (owner != 0)
+        r->rows << Row{ tr("Retiros del dueño (no son gasto)"), -owner };
+    r->note = tr("IVA incluido, con el costo del momento de cada venta. Las comisiones son las calculadas en cada "
+                 "servicio: compárelas con lo que liquida cada proveedor. El descuento en compras de saldo es lo "
+                 "acreditado menos lo pagado: si ya es la comisión de esos servicios, no la cargue también en el "
+                 "servicio. Solo cuentan los gastos pagados con el efectivo de una caja.");
+    return true;
+}
+
+bool SqlReportService::commissionsByMonth(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values = { QString::fromLatin1(SaleState::Paid) };
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral("SELECT v.fecha, s.servicio, s.comision, s.cargo FROM ventas_servicios s"
+                               " JOIN ventas v ON v.id = s.venta_id WHERE v.estado = ?")
+                    + saleClause(QStringLiteral("v"), QStringLiteral("usuario"), f, &values), values))
+        return false;
+    struct Sum { qint64 count = 0; Money fees = 0; MilliMoney commission = 0; };
+    QMap<QPair<QString, QString>, Sum> sums;
+    while (q.next()) {
+        Sum &s = sums[qMakePair(q.value(0).toDateTime().toString(QStringLiteral("yyyy-MM")), q.value(1).toString())];
+        ++s.count;
+        s.commission += q.value(2).toLongLong();
+        s.fees += q.value(3).toLongLong();
+    }
+    r->columns = { { tr("Mes"), ReportCell::Text }, { tr("Servicio"), ReportCell::Text }, { tr("Operaciones"), ReportCell::Integer },
+                   { tr("Cargos"), ReportCell::Money }, { tr("Comisión"), ReportCell::MilliMoney } };
+    qint64 count = 0;
+    Money fees = 0;
+    MilliMoney commission = 0;
+    for (auto it = sums.cbegin(); it != sums.cend(); ++it) {
+        const QDate month = QDate::fromString(it.key().first + QStringLiteral("-01"), QStringLiteral("yyyy-MM-dd"));
+        r->rows << Row{ QLocale(QLocale::Spanish).toString(month, QStringLiteral("MMMM yyyy")), it.key().second, it.value().count,
+                        it.value().fees, it.value().commission };
+        count += it.value().count;
+        fees += it.value().fees;
+        commission += it.value().commission;
+    }
+    r->totals = Row{ tr("Total"), QVariant(), count, fees, commission };
+    r->note = tr("La comisión calculada en cada operación, para comparar con lo que liquida cada proveedor.");
+    return true;
+}
+
+bool SqlReportService::providerBalances(const ReportFilter &, ReportResult *r)
+{
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT a.nombre, a.proveedor, c.nombre, a.saldo, a.minimo, k.fecha, k.informado - k.sistema"
+            " FROM proveedor_cuentas a LEFT JOIN cajas c ON c.id = a.caja_id"
+            " LEFT JOIN proveedor_controles k ON k.id = (SELECT MAX(id) FROM proveedor_controles WHERE cuenta_id = a.id)"
+            " WHERE a.activo = 1 ORDER BY a.proveedor, a.nombre"), {}))
+        return false;
+    r->columns = { { tr("Cuenta"), ReportCell::Text }, { tr("Proveedor"), ReportCell::Text }, { tr("Caja"), ReportCell::Text },
+                   { tr("Saldo"), ReportCell::Money }, { tr("Mínimo"), ReportCell::Money }, { tr("Estado"), ReportCell::Text },
+                   { tr("Último control"), ReportCell::DateTime }, { tr("Diferencia"), ReportCell::Money } };
+    Money total = 0;
+    while (q.next()) {
+        const Money balance = q.value(3).toLongLong(), minimum = q.value(4).toLongLong();
+        const QString state = balance < 0 ? tr("Se le debe al proveedor")
+                            : minimum > 0 && balance < minimum ? tr("Bajo el mínimo: cargar") : tr("Bien");
+        r->rows << Row{ q.value(0), q.value(1), q.value(2), balance, minimum, state,
+                        q.value(5).isNull() ? QVariant() : QVariant(q.value(5).toDateTime()),
+                        q.value(5).isNull() ? QVariant() : QVariant(q.value(6).toLongLong()) };
+        total += balance;
+    }
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), total, QVariant(), QVariant(), QVariant(), QVariant() };
+    r->note = tr("Saldo según el sistema: lo cargado menos lo vendido. Diferencia: lo que dijo la línea en el último "
+                 "control menos el sistema.");
+    return true;
+}
+
+bool SqlReportService::providerMovements(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values;
+    QString where = dateClause(QStringLiteral("m.fecha"), f, &values);
+    if (!f.text.trimmed().isEmpty()) {
+        where += QStringLiteral(" AND LOWER(a.nombre) LIKE ?");
+        values << QLatin1Char('%') + f.text.trimmed().toLower() + QLatin1Char('%');
+    }
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT m.fecha, a.nombre, m.tipo, v.caja_id, v.numero, c.nombre, m.monto, m.pagado, m.saldo, m.usuario, m.nota"
+            " FROM proveedor_movimientos m JOIN proveedor_cuentas a ON a.id = m.cuenta_id"
+            " LEFT JOIN ventas v ON v.id = m.venta_id LEFT JOIN caja_movimientos cm ON cm.id = m.caja_movimiento_id"
+            " LEFT JOIN sesiones_caja s ON s.id = cm.sesion_id LEFT JOIN cajas c ON c.id = s.caja_id WHERE 1 = 1")
+            + where + QStringLiteral(" ORDER BY a.nombre, m.id"), values))
+        return false;
+    r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Cuenta"), ReportCell::Text }, { tr("Movimiento"), ReportCell::Text },
+                   { tr("Documento"), ReportCell::Text }, { tr("Monto"), ReportCell::Money }, { tr("Pagado"), ReportCell::Money },
+                   { tr("Saldo"), ReportCell::Money }, { tr("Usuario"), ReportCell::Text }, { tr("Nota"), ReportCell::Text } };
+    while (q.next()) {
+        const QString document = !q.value(4).isNull()
+            ? tr("Venta %1").arg(AguaraSale::formatNumber(q.value(3).toLongLong(), q.value(4).toLongLong()))
+            : q.value(5).toString();
+        r->rows << Row{ q.value(0).toDateTime(), q.value(1), providerMovementName(q.value(2).toString()), document,
+                        q.value(6).toLongLong(), q.value(7).toLongLong() == 0 ? QVariant() : QVariant(q.value(7).toLongLong()),
+                        q.value(8).toLongLong(), q.value(9), q.value(10) };
+    }
+    return true;
+}
+
+bool SqlReportService::customerBalances(const ReportFilter &, ReportResult *r)
+{
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral("SELECT nombre, documento, credito, limite_credito, saldo FROM clientes"
+                               " WHERE saldo <> 0 OR credito = 1 ORDER BY saldo DESC, nombre"), {}))
+        return false;
+    r->columns = { { tr("Cliente"), ReportCell::Text }, { tr("Documento"), ReportCell::Text }, { tr("Límite"), ReportCell::Money },
+                   { tr("Saldo"), ReportCell::Money }, { tr("Disponible"), ReportCell::Money } };
+    Money owed = 0, deposits = 0;
+    while (q.next()) {
+        Customer c;
+        c.credit = q.value(2).toInt() != 0;
+        c.creditLimit = q.value(3).toLongLong();
+        c.balance = q.value(4).toLongLong();
+        r->rows << Row{ q.value(0), q.value(1), c.credit ? QVariant(c.creditLimit) : QVariant(), c.balance,
+                        AguaraCustomer::available(c) };
+        (c.balance > 0 ? owed : deposits) += c.balance;
+    }
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), owed + deposits, QVariant() };
+    r->note = tr("Saldo positivo: lo que el cliente debe. Negativo: una seña o un pago a cuenta, a su favor. "
+                 "Deben Gs. %1; señas Gs. %2.").arg(AguaraMoney::format(owed), AguaraMoney::format(-deposits));
+    return true;
+}
+
+bool SqlReportService::customerStatement(const ReportFilter &f, ReportResult *r)
+{
+    QVariantList values;
+    QString where = dateClause(QStringLiteral("m.fecha"), f, &values);
+    const QString text = f.text.trimmed();
+    if (!text.isEmpty()) {
+        where += QStringLiteral(" AND (LOWER(cl.nombre) LIKE ? OR LOWER(COALESCE(cl.documento, '')) LIKE ?)");
+        const QString pattern = QLatin1Char('%') + text.toLower() + QLatin1Char('%');
+        values << pattern << pattern;
+    }
+    QSqlQuery q(db());
+    if (!run(q, QStringLiteral(
+            "SELECT m.fecha, cl.nombre, m.tipo, v.caja_id, v.numero, d.id, c.nombre, m.monto, m.saldo, m.usuario, m.nota"
+            " FROM cliente_movimientos m JOIN clientes cl ON cl.id = m.cliente_id"
+            " LEFT JOIN ventas v ON v.id = m.venta_id LEFT JOIN devoluciones d ON d.id = m.devolucion_id"
+            " LEFT JOIN caja_movimientos cm ON cm.id = m.caja_movimiento_id"
+            " LEFT JOIN sesiones_caja s ON s.id = cm.sesion_id LEFT JOIN cajas c ON c.id = s.caja_id WHERE 1 = 1")
+            + where + QStringLiteral(" ORDER BY cl.nombre, m.id"), values))
+        return false;
+    r->columns = { { tr("Fecha"), ReportCell::DateTime }, { tr("Cliente"), ReportCell::Text }, { tr("Movimiento"), ReportCell::Text },
+                   { tr("Documento"), ReportCell::Text }, { tr("Debe"), ReportCell::Money }, { tr("Haber"), ReportCell::Money },
+                   { tr("Saldo"), ReportCell::Money }, { tr("Usuario"), ReportCell::Text }, { tr("Nota"), ReportCell::Text } };
+    Money debit = 0, credit = 0;
+    while (q.next()) {
+        const QString sale = q.value(4).isNull() ? QString() : AguaraSale::formatNumber(q.value(3).toLongLong(), q.value(4).toLongLong());
+        const QString document = !q.value(5).isNull() ? tr("Devolución de la venta %1").arg(sale)
+                               : !sale.isEmpty() ? tr("Venta %1").arg(sale) : q.value(6).toString();
+        const Money amount = q.value(7).toLongLong();
+        r->rows << Row{ q.value(0).toDateTime(), q.value(1), customerMovementName(q.value(2).toString()), document,
+                        amount > 0 ? QVariant(amount) : QVariant(), amount < 0 ? QVariant(-amount) : QVariant(),
+                        q.value(8).toLongLong(), q.value(9), q.value(10) };
+        (amount > 0 ? debit : credit) += qAbs(amount);
+    }
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), QVariant(), debit, credit, QVariant(), QVariant(), QVariant() };
+    r->note = tr("Debe: compras a cuenta. Haber: pagos, señas, devoluciones y anulaciones. El saldo es el de cada cliente "
+                 "después de cada movimiento.");
+    return true;
+}
+
+bool SqlReportService::meterReport(const ReportFilter &f, ReportResult *r)
+{
+    r->columns = { { tr("Máquina"), ReportCell::Text }, { tr("Desde"), ReportCell::DateTime }, { tr("Hasta"), ReportCell::DateTime },
+                   { tr("Contador inicial"), ReportCell::Integer }, { tr("Contador final"), ReportCell::Integer },
+                   { tr("Hechas"), ReportCell::Integer }, { tr("Vendidas"), ReportCell::Integer },
+                   { tr("Propias y fallas"), ReportCell::Integer }, { tr("Diferencia"), ReportCell::Integer },
+                   { tr("Usuario"), ReportCell::Text } };
+    if (!m_meters)
+        return true;
+    qint64 made = 0, sold = 0, own = 0;
+    for (const MeterCheck &c : m_meters->checks(f.from, f.to)) {
+        r->rows << Row{ c.meter, c.from, c.to, c.start, c.end, c.made(), c.sold, c.own, c.difference(), c.user };
+        made += c.made();
+        sold += c.sold;
+        own += c.own;
+    }
+    r->totals = Row{ tr("Total"), QVariant(), QVariant(), QVariant(), QVariant(), made, sold, own, made - sold - own, QVariant() };
+    r->note = tr("De una lectura a la siguiente. Diferencia positiva: copias hechas que nadie pagó. Vendidas: las "
+                 "unidades de los artículos de la máquina, menos las devueltas.");
     return true;
 }
 

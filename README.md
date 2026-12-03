@@ -350,6 +350,61 @@ devolucion de una venta con factura emite la nota de credito interna), la venta 
 condicion es siempre Contado), el formato del registro de comprobantes para Marangatu, y la factura
 electronica para quien la DNIT designe.
 
+# Saldos, cuentas y controles
+Lo que la planilla diaria del comercio hacia a mano (migracion 14, nivel de API 12).
+
+**Saldos de proveedores** (`Servicios > Saldos de proveedores`, tablas `proveedor_cuentas`,
+`proveedor_movimientos` y `proveedor_controles`): cada telefono, billetera o sistema con saldo es una
+cuenta. Como el stock, el saldo es un libro de movimientos: `AccountLedger` (`src/core/accountledger.h`)
+es el unico que cambia `proveedor_cuentas.saldo`, en la misma transaccion que el documento.
+
+* Un servicio puede usar una cuenta (`ServiceInfo::accountId`). Cada venta mueve su saldo
+  (`ServiceCharge::balanceChange()`): una recarga o un pago lo gasta, un giro pagado al cliente lo
+  devuelve. Anular la venta lo revierte. Una venta sin conexion lo mueve al subir.
+* Se carga con un **pago al proveedor**: desde la caja (`Caja > Pago a proveedor`, `caja.pago_proveedor`,
+  sale efectivo como `pago_proveedor`) o desde la pagina, pagado por banco (`servicios.saldos`). Lo
+  acreditado puede ser mas que lo pagado: la diferencia es el descuento de la compra de saldo.
+  Tambien hay comisiones acreditadas y ajustes con motivo.
+* Saldo negativo: se le debe al proveedor (una red que cobra primero y se le deposita despues).
+* **Minimo a mantener:** por debajo, la caja avisa despues de la venta y deja un aviso.
+* **Control:** la caja asignada a la cuenta anota al cerrar lo que muestra la linea
+  (`ServiceCatalog::checkAccount()`); la diferencia sale en la planilla de cierre. No cambia el saldo:
+  si la linea tiene razon, alguien hace un ajuste.
+
+**Entre cajas:** `Caja > Transferir a otra caja` (`caja.transferir`) escribe dos movimientos a la vez,
+`transferencia_salida` en esta sesion y `transferencia_entrada` en la sesion abierta de la otra, unidos
+por `contraparte_id`. La otra caja tiene que estar abierta. El reporte **Arqueo de todas las cajas**
+pone cada sesion del dia en una fila; las transferencias suman cero en el total.
+
+**Extraccion con tarjeta** (`ServiceInfo::withdrawal`): el cliente paga con tarjeta y la tienda le da
+efectivo. No es dinero de terceros: la linea suma solo su cargo y el monto va en
+`SaleTotals::withdrawals`. La tarjeta cobra hasta el total mas la extraccion, al menos la extraccion
+con tarjeta o transferencia, y el pago en efectivo se guarda con la extraccion en el vuelto, asi que
+el arqueo la descuenta solo. El ticket la muestra aparte del vuelto.
+
+**Gastos:** un egreso lleva una categoria (`categorias_gasto`, `Caja > Categorias de gastos`,
+`caja.categorias`). **Ganancia del periodo** suma el margen de los articulos, los cargos y las comisiones
+de los servicios y el descuento de las compras de saldo, y resta los gastos por categoria. "Retiro del
+dueno" no es gasto: va aparte. Solo cuentan los gastos pagados con efectivo de una caja.
+
+**Contadores** (`Servicios > Contadores`, `MeterService`, tablas `contadores`, `contador_productos` y
+`contador_lecturas`): una fotocopiadora con los articulos que vende. Entre dos lecturas, lo hecho se
+compara con lo vendido de esos articulos (menos devoluciones) y las copias propias o fallidas. La caja
+asignada anota el contador al cerrar. Reporte **Control de fotocopiadoras**.
+
+**Cuenta corriente** (`clientes.credito`, `clientes.limite_credito`, `clientes.saldo`, libro
+`cliente_movimientos`): en Clientes, **Cuenta corriente** habilita el credito con un limite (`clientes.credito`),
+muestra el estado de cuenta y permite ajustes o el saldo inicial. En la venta, con el cliente elegido
+(F8), el cobro ofrece **Cuenta corriente** (`PaymentMethod::Account`, permiso `ventas.cuenta_corriente`)
+hasta lo disponible: limite menos saldo. Necesita conexion. `Caja > Cobro de cuenta corriente o sena`
+(`caja.cobrar_cuenta`) cobra lo que debe o deja una sena a favor, en efectivo o por tarjeta o
+transferencia (esos no van al cajon: quedan en *Comprobantes por conciliar*), e imprime un recibo.
+Anular una venta a cuenta o devolverla por ese medio devuelve el saldo.
+
+**Reportes nuevos:** Arqueo de todas las cajas, Gastos por categoria, Control de fotocopiadoras,
+Ganancia del periodo, Comisiones por mes, Saldos de proveedores, Movimientos de saldos, Saldos de
+clientes y Estado de cuenta. Servicios por proveedor y Operaciones de servicios muestran las extracciones.
+
 # Caja y ventas
 
 Cada computadora es una **caja**: se crea sola la primera vez y se le cambia el nombre en
@@ -388,8 +443,11 @@ permisos. Si Windows se apaga, el programa no lo impide, pero queda en la audito
 (`caja.salida_windows`): la sesion y la cola de ventas estan a salvo y todo vuelve al iniciar. Sin
 conexion, un supervisor no puede autorizar, porque validar su clave necesita el servidor.
 
-**Tickets y cajon:** en **Preferencias > Impresora y comercio** se elige la impresora de cada equipo
-(se guarda en su `aguara.ini`) y los datos del comercio (en la base, compartidos entre cajas). Una
+**Tickets y cajon:** en **Preferencias > Impresoras** se eligen las impresoras de cada equipo (se
+guardan en su `aguara.ini`): la de **tickets** y, si las facturas no van a la misma, la de **facturas**
+(una termica aparte o una comun en A4). La factura y su duplicado salen en la suya; reimpresiones
+tambien. El cajon siempre cuelga de la impresora de tickets. Los datos del comercio estan en
+**Preferencias > Datos del comercio** (en la base, compartidos entre cajas). Una
 termica recibe ESC/POS directo por la cola de Windows en modo RAW: 80 mm (48 columnas) o 58 mm (32),
 corte de papel y pulso al cajon conectado a la impresora. Una impresora comun imprime una pagina por
 su driver, sin cajon. Cada venta imprime su ticket, y el cobro con efectivo abre el cajon; ambas cosas
@@ -465,7 +523,8 @@ nunca por cuanto: vuelve a contar, o un supervisor ve las cifras y cierra con la
 obligatorio. Cada intento fallido queda en la auditoria. La planilla de cierre se reimprime en
 `Caja > Planillas anteriores`.
 
-**Permisos:** `ventas.anular`, `ventas.descuento_libre`, `caja.abrir`, `caja.cerrar`,
+**Permisos:** `ventas.anular`, `ventas.descuento_libre`, `ventas.cuenta_corriente`, `caja.transferir`,
+`caja.pago_proveedor`, `caja.cobrar_cuenta`, `caja.categorias`, `caja.abrir`, `caja.cerrar`,
 `caja.movimientos`, `caja.cerrar_diferencia`, `caja.cerrar_olvidada`, `caja.planillas` y
 `caja.configurar`. El descuento maximo sin supervisor se define por rol en la pantalla de roles
 (de fabrica: Cajero 5 %, Encargado 20 %) y vale tambien para la suma de los descuentos de una venta.
@@ -580,6 +639,21 @@ Archivo > Importar carga un CSV de Excel, separado por `,` o `;`, en UTF-8 o Win
 - Un documento nunca se asigna por el nombre: una linea con un documento desconocido crea un cliente nuevo.
 - Un cliente dado de baja se actualiza por su documento y sigue de baja.
 - Los proveedores no tienen RUC en la base: una columna RUC se ignora.
+
+# Base de datos de prueba
+`scripts/make-test-db.py` arma una base SQLite de dos anos de un comercio grande, para probar
+reportes y rendimiento: el supermercado de siempre mas lo que hace el comercio piloto segun su
+planilla (recargas, pagos y giros con los saldos de cada proveedor, extracciones con tarjeta,
+fotocopias con contadores, cuentas corrientes y senas, transferencias entre cajas, gastos por
+categoria, facturas). Repite la aritmetica del programa y al final la comprueba con SQL.
+
+    python scripts/make-test-db.py plantilla.db aguara.db [--days 730] [--tickets 220] [--services 60]
+
+`plantilla.db` es una base vacia abierta una vez con esta version (`aguara.exe --database plantilla.db`).
+Para PostgreSQL, `scripts/load-test-db-postgresql.py` copia esa base a una base de PostgreSQL vacia
+en la que AguaraPOS ya creo las tablas, y con `--dump` deja los datos en un `.sql` para cargar con
+`psql` en otro servidor (PostgreSQL 10 incluido). Usuarios `admin`, `encargado`, `supervisor` y
+`cajero1` a `cajero5`, todos con la clave `prueba123`: solo para pruebas.
 
 # Teclado
 Todo se puede hacer sin mouse. El lector de codigos de barras funciona como un teclado: escribe

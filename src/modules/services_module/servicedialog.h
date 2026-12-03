@@ -43,6 +43,8 @@ private:
     QComboBox *category;
     QRadioButton *collects;
     QRadioButton *pays;
+    QRadioButton *withdraws;
+    QComboBox *account;
     QLineEdit *minAmount;
     QLineEdit *maxAmount;
     QLineEdit *presets;

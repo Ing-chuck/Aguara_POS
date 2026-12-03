@@ -4,6 +4,7 @@
 #include "saledialogs.h"
 #include "servicedialogs.h"
 #include "invoicedialogs.h"
+#include "controldialogs.h"
 
 #include <formcheck.h>
 #include <livesearch.h>
@@ -45,10 +46,10 @@ QLabel *figure(QGridLayout *grid, int row, const QString &name)
 SalesModule::SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                          CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
                          ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
-                         InvoiceService *invoices, QWidget *parent)
+                         InvoiceService *invoices, MeterService *meters, QWidget *parent)
     : AguaraWidget(parent), products(products), inventory(inventory), users(users), cash(cash), sales(sales)
     , print(print), customers(customers), returns(returns), promotions(promotions), services(services)
-    , invoices(invoices)
+    , invoices(invoices), meters(meters)
 {
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -101,6 +102,10 @@ void SalesModule::buildCashMenu(QPushButton *button)
     };
     add(tr("Ventas de la sesión"), "actionSessionSales", &SalesModule::showSessionSales);
     add(tr("Movimiento de caja"), "actionCashMovement", &SalesModule::cashMovement);
+    add(tr("Transferir a otra caja"), "actionTransfer", &SalesModule::transferCash);
+    add(tr("Pago a proveedor (compra de saldo)"), "actionProviderPayment", &SalesModule::payProvider);
+    add(tr("Cobro de cuenta corriente o seña"), "actionAccountPayment", &SalesModule::receiveAccountPayment);
+    add(tr("Saldos y contadores"), "actionControls", &SalesModule::checkControls);
     add(tr("Devolución"), "actionReturn", &SalesModule::returnSale);
     add(tr("Abrir cajón"), "actionOpenDrawer", &SalesModule::openDrawer);
     add(tr("Ventas por subir"), "actionPending", &SalesModule::showPending);
@@ -108,6 +113,7 @@ void SalesModule::buildCashMenu(QPushButton *button)
     menu->addSeparator();
     add(tr("Planillas anteriores"), "actionSessions", &SalesModule::showSessions);
     add(tr("Medios de pago"), "actionPaymentMethods", &SalesModule::configureMethods);
+    add(tr("Categorías de gastos"), "actionCategories", &SalesModule::configureCategories);
     add(tr("Nombre de esta caja"), "actionRenameRegister", &SalesModule::renameRegister);
     button->setMenu(menu);
 }
@@ -380,8 +386,8 @@ void SalesModule::renderSale()
                 ? tr("%1 (cargo %2)").arg(line.description, AguaraMoney::format(s.fee)) : line.description);
             description->setToolTip(AguaraService::dataText(s.data));
             table->setItem(row, ColumnDescription, description);
-            table->setItem(row, ColumnQuantity, rightItem(s.payout ? tr("entrega") : QString()));
-            table->setItem(row, ColumnPrice, rightItem(AguaraMoney::format(s.signedAmount())));
+            table->setItem(row, ColumnQuantity, rightItem(s.withdrawal ? tr("extracción") : s.payout ? tr("entrega") : QString()));
+            table->setItem(row, ColumnPrice, rightItem(AguaraMoney::format(s.withdrawal ? s.amount : s.signedAmount())));
             table->setItem(row, ColumnDiscount, rightItem(QString()));
             table->setItem(row, ColumnAmount, rightItem(AguaraMoney::format(AguaraSale::lineGross(line))));
             continue;
@@ -677,7 +683,10 @@ void SalesModule::addService()
         renderSale();
         lastChange->hide();
         const ServiceCharge &s = line.service;
-        say(AguaraStyle::Info, s.payout
+        say(AguaraStyle::Info, s.withdrawal
+            ? tr("%1: se cobran Gs. %2 con tarjeta al cobrar (F12), y se entregan Gs. %3 en efectivo.")
+                  .arg(s.name, AguaraMoney::format(s.amount + s.fee), AguaraMoney::format(s.amount))
+            : s.payout
             ? tr("%1: entregar Gs. %2 al cliente.").arg(s.name, AguaraMoney::format(s.amount - s.fee))
             : tr("%1: Gs. %2 a cobrar. Hágalo ahora en la terminal del proveedor.")
                   .arg(s.name, AguaraMoney::format(s.amount + s.fee)));
@@ -921,8 +930,19 @@ void SalesModule::charge()
         complain(tr("La venta no tiene artículos."));
         return;
     }
-    const Money net = AguaraSale::totals(draft).net;
-    if (net < 0) {                      // services paid out: the store hands money over
+    const SaleTotals totals = AguaraSale::totals(draft);
+    const Money net = totals.net;
+    if (totals.withdrawals > 0) {
+        // The count is blind: it says that the cash isn't enough, never how much there is
+        const std::optional<CashSession> session = cash->currentSession();
+        const std::optional<CashSessionReport> report = session && sales->online()
+            ? cash->sessionReport(session->id) : std::nullopt;
+        if (report && report->expectedCash < totals.withdrawals) {
+            complain(tr("El efectivo de la caja no alcanza para entregar Gs. %1.").arg(AguaraMoney::format(totals.withdrawals)));
+            return;
+        }
+    }
+    if (net < 0 && totals.withdrawals == 0) {   // services paid out: the store hands money over
         const Money handOut = -AguaraSale::cashDue(net, 0);
         // The count is blind: it says that the cash isn't enough, never how much there is
         const std::optional<CashSession> session = cash->currentSession();
@@ -941,6 +961,7 @@ void SalesModule::charge()
                 complain(sales->lastError());
             } else {
                 const std::optional<SaleRecord> record = sales->sale(id);
+                const SaleDraft sold = draft;
                 draft = SaleDraft();
                 renderSale();
                 lastChange->setText(tr("Entregar: Gs. %1").arg(AguaraMoney::format(handOut)));
@@ -951,6 +972,7 @@ void SalesModule::charge()
                 else
                     say(AguaraStyle::Warning, tr("%1 registrada, sin imprimir: %2 Se reimprime en Caja > Ventas de la sesión.")
                                                   .arg(number, print->lastError()));
+                warnLowBalances(sold);
             }
         }
         refreshSession();
@@ -959,17 +981,25 @@ void SalesModule::charge()
     }
     if (!chooseDocument())
         return;
-    PaymentDialog dialog(net, sales, users, returns, this);
+    const bool onAccount = draft.customerId > 0 && users->can(QStringLiteral("ventas.cuenta_corriente"));
+    PaymentDialog dialog(net, totals.withdrawals, sales, users, returns, onAccount ? customers : nullptr,
+                         draft.customerId, this);
     if (dialog.exec() == QDialog::Accepted) {
         const qint64 id = sales->checkout(draft, dialog.payments());
         if (id == 0) {
             complain(sales->lastError());       // the sale stays on the screen
         } else {
             const std::optional<SaleRecord> record = sales->sale(id);
+            const SaleDraft sold = draft;
             draft = SaleDraft();
             renderSale();
-            lastChange->setText(tr("Vuelto: Gs. %1").arg(AguaraMoney::format(dialog.change())));
-            lastChange->setVisible(dialog.paidInCash());
+            if (totals.withdrawals > 0) {
+                lastChange->setText(tr("Entregar: Gs. %1").arg(AguaraMoney::format(dialog.handOut())));
+                lastChange->show();
+            } else {
+                lastChange->setText(tr("Vuelto: Gs. %1").arg(AguaraMoney::format(dialog.change())));
+                lastChange->setVisible(dialog.paidInCash());
+            }
             const QString number = chargedName(record);
             // The sale is saved whatever the printer does: say so, and go on
             if (print->finishSale(id))
@@ -977,6 +1007,7 @@ void SalesModule::charge()
             else
                 say(AguaraStyle::Warning, tr("%1 cobrada, sin imprimir: %2 Se reimprime en Caja > Ventas de la sesión.")
                                               .arg(number, print->lastError()));
+            warnLowBalances(sold);
         }
     }
     refreshSession();
@@ -1052,6 +1083,7 @@ void SalesModule::closeRegister()
         break;
     }
 
+    runControls(session->id);
     refreshSession();
     say(AguaraStyle::Info, QString());
     lastChange->hide();
@@ -1140,14 +1172,138 @@ void SalesModule::cashMovement()
     }
     if (!users->authorize(QStringLiteral("caja.movimientos"), tr("Registrar un movimiento de caja"), this))
         return;
-    CashMovementDialog dialog(this);
+    CashMovementDialog dialog(cash->expenseCategories(), this);
     if (dialog.exec() == QDialog::Accepted) {
-        if (cash->addMovement(dialog.type(), dialog.amount(), dialog.reason()))
+        if (cash->addMovement(dialog.type(), dialog.amount(), dialog.reason(), dialog.category()))
             say(AguaraStyle::Success, tr("Movimiento registrado: Gs. %1.").arg(AguaraMoney::format(dialog.amount())));
         else
             complain(cash->lastError());
     }
     entry->setFocus();
+}
+
+/// Cash for another register: change, a loan, its float.
+void SalesModule::transferCash()
+{
+    const std::optional<CashSession> session = cash->currentSession();
+    if (!session || session->isStale()) {
+        say(AguaraStyle::Info, tr("La caja no está abierta."));
+        return;
+    }
+    if (!sales->online()) {
+        complain(tr("Sin conexión con el servidor: la transferencia espera a que vuelva."));
+        return;
+    }
+    if (!users->authorize(QStringLiteral("caja.transferir"), tr("Transferir efectivo a otra caja"), this))
+        return;
+    TransferDialog dialog(cash, this);
+    if (dialog.exec() == QDialog::Accepted)
+        say(AguaraStyle::Success, tr("Transferidos Gs. %1 a %2.").arg(AguaraMoney::format(dialog.amount()), dialog.destination()));
+    entry->setFocus();
+}
+
+/// Balance bought for a line, or what was collected for a provider, paid in cash.
+void SalesModule::payProvider()
+{
+    const std::optional<CashSession> session = cash->currentSession();
+    if (!session || session->isStale()) {
+        say(AguaraStyle::Info, tr("La caja no está abierta."));
+        return;
+    }
+    if (!sales->online()) {
+        complain(tr("Sin conexión con el servidor: el pago espera a que vuelva."));
+        return;
+    }
+    if (!users->authorize(QStringLiteral("caja.pago_proveedor"), tr("Pagar a un proveedor con efectivo de la caja"), this))
+        return;
+    ProviderPaymentDialog dialog(services, cash, this);
+    if (dialog.exec() == QDialog::Accepted)
+        say(AguaraStyle::Success, tr("Pago de Gs. %1 a %2 registrado.").arg(AguaraMoney::format(dialog.paid()), dialog.account()));
+    entry->setFocus();
+}
+
+/// A customer pays their account or leaves a deposit, with its receipt.
+void SalesModule::receiveAccountPayment()
+{
+    const std::optional<CashSession> session = cash->currentSession();
+    if (!session || session->isStale()) {
+        say(AguaraStyle::Info, tr("La caja no está abierta."));
+        return;
+    }
+    if (!sales->online()) {
+        complain(tr("Sin conexión con el servidor: el cobro espera a que vuelva, para ver el saldo."));
+        return;
+    }
+    if (!users->authorize(QStringLiteral("caja.cobrar_cuenta"), tr("Cobrar una cuenta corriente"), this))
+        return;
+    AccountPaymentDialog dialog(customers, sales, cash, users, draft.customerId, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        const auto user = users->currentUser();
+        const Receipt receipt = accountPaymentReceipt(print->storeInfo(), dialog.customer(), dialog.amount(),
+                                                      dialog.method(), dialog.reference(), cash->currentRegister().name,
+                                                      user ? user->username : QString());
+        const QString text = tr("Cobro de Gs. %1 a %2 registrado.").arg(AguaraMoney::format(dialog.amount()), dialog.customer().name);
+        if (dialog.method() == QLatin1String(PaymentMethod::Cash) && print->printerSettings().openDrawerOnCash)
+            print->openDrawer();
+        if (print->printReceipt(receipt))
+            say(AguaraStyle::Success, text);
+        else
+            say(AguaraStyle::Warning, text + QLatin1Char(' ') + tr("Sin recibo: %1").arg(print->lastError()));
+    }
+    entry->setFocus();
+}
+
+void SalesModule::checkControls()
+{
+    const std::optional<CashSession> session = cash->currentSession();
+    if (!session) {
+        say(AguaraStyle::Info, tr("La caja no está abierta."));
+        return;
+    }
+    if (!ClosingControlsDialog::needed(services, meters, session->registerId)) {
+        say(AguaraStyle::Info, tr("Esta caja no tiene líneas ni contadores para controlar: se asignan en Servicios."));
+        return;
+    }
+    runControls(session->id);
+    entry->setFocus();
+}
+
+void SalesModule::runControls(qint64 sessionId)
+{
+    const qint64 registerId = cash->currentRegister().id;
+    if (!sales->online() || !ClosingControlsDialog::needed(services, meters, registerId))
+        return;
+    ClosingControlsDialog dialog(services, meters, registerId, sessionId, this);
+    if (dialog.exec() == QDialog::Accepted)
+        say(AguaraStyle::Success, tr("Saldos y contadores anotados."));
+}
+
+void SalesModule::configureCategories()
+{
+    if (!users->authorize(QStringLiteral("caja.categorias"), tr("Configurar las categorías de gastos"), this))
+        return;
+    ExpenseCategoriesDialog(cash, this).exec();
+}
+
+void SalesModule::warnLowBalances(const SaleDraft &sold)
+{
+    QSet<qint64> used;
+    for (const SaleLine &line : sold.lines) {
+        if (line.isService() && line.service.accountId > 0)
+            used.insert(line.service.accountId);
+    }
+    if (used.isEmpty() || !sales->online())
+        return;
+    QStringList low;
+    for (const ProviderAccount &a : services->accounts()) {
+        if (used.contains(a.id) && a.low())
+            low << tr("%1: Gs. %2").arg(a.name, AguaraMoney::format(a.balance));
+    }
+    if (low.isEmpty())
+        return;
+    const QString text = tr("Saldo bajo el mínimo, hay que cargar: %1.").arg(low.join(QStringLiteral("; ")));
+    say(AguaraStyle::Warning, message->text() + QLatin1Char(' ') + text);
+    emit notify(ModuleMsg(QString(), QStringLiteral("saldos"), tr("Saldo bajo"), text, MsgPriority::PriorityHigh));
 }
 
 void SalesModule::showSessionSales()

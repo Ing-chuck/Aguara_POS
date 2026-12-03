@@ -17,6 +17,7 @@ SOURCES      +=     \
     databasesettingsdialog.cpp \
     escpos.cpp \
     printersettingsdialog.cpp \
+    storesettingsdialog.cpp \
     invoicesettingsdialog.cpp \
     sqlinvoiceservice.cpp \
     saleoutbox.cpp \
@@ -47,7 +48,9 @@ SOURCES      +=     \
     sqluserservice.cpp \
     expirywatcher.cpp \
     lowstockwatcher.cpp \
-    stockledger.cpp
+    stockledger.cpp \
+    accountledger.cpp \
+    sqlmeterservice.cpp
 
 HEADERS      +=     \
     backup.h        \
@@ -57,6 +60,7 @@ HEADERS      +=     \
     databasesettingsdialog.h \
     escpos.h \
     printersettingsdialog.h \
+    storesettingsdialog.h \
     invoicesettingsdialog.h \
     sqlinvoiceservice.h \
     saleoutbox.h \
@@ -88,7 +92,9 @@ HEADERS      +=     \
     sqluserservice.h \
     expirywatcher.h \
     lowstockwatcher.h \
-    stockledger.h
+    stockledger.h \
+    accountledger.h \
+    sqlmeterservice.h
 
 FORMS        +=     \
     mainwindow.ui   \

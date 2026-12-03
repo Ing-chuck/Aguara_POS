@@ -2,6 +2,7 @@
 // register prints with, numbers that never skip or repeat (also during an
 // outage), and what the paper says (Decree 6539/05, articles 19 and 20), on
 // SQLite and PostgreSQL. The till's question, ticket or factura, is in tst_modules.
+#include "escpos.h"
 #include "testsupport.h"
 
 #include <QTemporaryDir>
@@ -67,6 +68,7 @@ private slots:
     void theFacturaSaysWhatTheLawAsks();
     void anAnonymousFacturaAndOthersMoney();
     void itPrintsWithItsCopy();
+    void itPrintsOnItsOwnPrinter();
     void theReportListsEveryNumber();
 
 private:
@@ -583,6 +585,74 @@ void tst_Invoices::itPrintsWithItsCopy()
     // no printer: the factura didn't come out, and the screen must say so
     PrinterSettings none;
     m_core.print->savePrinterSettings(none);
+    QVERIFY(!m_core.print->finishSale(sell(true)));
+    QVERIFY(m_core.print->lastError().contains(QStringLiteral("no salió")));
+}
+
+void tst_Invoices::itPrintsOnItsOwnPrinter()
+{
+    AGUARA_OPEN_FIXTURE(m_core, m_tmp.path());
+    fill();
+    QVERIFY(openTill());
+    QVERIFY(m_core.invoices->saveTimbrado(timbrado(1, 500)));
+    PrinterSettings tickets;
+    tickets.kind = PrinterKind::Thermal;
+    tickets.name = QStringLiteral("TM-T20");
+    m_core.print->savePrinterSettings(tickets);
+    const QString ticketPrinter = tickets.name;
+    const QString invoicePrinter = QStringLiteral("FACTURAS");
+
+    // without its own, a factura goes to the tickets' printer, carrying the drawer's pulse
+    QVERIFY(!m_core.print->hasInvoicePrinter());
+    QCOMPARE(m_core.print->invoicePrinterSettings().name, ticketPrinter);
+    QVERIFY(m_core.print->finishSale(sell(true)));
+    QCOMPARE(m_core.printedOn, QStringList({ ticketPrinter, ticketPrinter }));
+    QVERIFY(m_core.printed.at(0).contains(EscPos::drawerPulse()));
+
+    PrinterSettings invoices;
+    invoices.kind = PrinterKind::Thermal;
+    invoices.name = invoicePrinter;
+    invoices.columns = 32;
+    invoices.printEverySale = false;            // not a choice for a factura
+    m_core.print->saveInvoicePrinterSettings(invoices);
+    QVERIFY(m_core.print->hasInvoicePrinter());
+    const PrinterSettings read = m_core.print->invoicePrinterSettings();
+    QCOMPARE(read.name, invoicePrinter);
+    QCOMPARE(read.columns, 32);
+    QVERIFY(read.printEverySale);
+    QVERIFY(!read.openDrawerOnCash);
+    QCOMPARE(m_core.print->printerSettings().name, ticketPrinter);
+
+    // its own: the drawer opens from the tickets' printer, then both papers
+    m_core.printed.clear();
+    m_core.printedOn.clear();
+    const qint64 id = sell(true);
+    QVERIFY2(m_core.print->finishSale(id), qPrintable(m_core.print->lastError()));
+    QCOMPARE(m_core.printedOn, QStringList({ ticketPrinter, invoicePrinter, invoicePrinter }));
+    QCOMPARE(m_core.printed.at(0), EscPos::drawerPulse());
+    QVERIFY(!m_core.printed.at(1).contains(EscPos::drawerPulse()));
+    QVERIFY(m_core.printed.at(1).contains("ORIGINAL: CLIENTE"));
+    QVERIFY(m_core.printed.at(2).contains("DUPLICADO: ARCHIVO TRIBUTARIO"));
+
+    // a reprint goes there too, and a ticket stays on the tickets' printer
+    m_core.printedOn.clear();
+    QVERIFY(m_core.print->printSale(id));
+    QCOMPARE(m_core.printedOn, QStringList({ invoicePrinter }));
+    m_core.printedOn.clear();
+    QVERIFY(m_core.print->finishSale(sell(false, QString(), QString())));
+    QCOMPARE(m_core.printedOn, QStringList({ ticketPrinter }));
+
+    // without a tickets' printer the facturas still come out, on theirs
+    m_core.print->savePrinterSettings(PrinterSettings());
+    m_core.printedOn.clear();
+    QVERIFY(m_core.print->finishSale(sell(true)));
+    QCOMPARE(m_core.printedOn, QStringList({ invoicePrinter, invoicePrinter }));
+
+    // back to the tickets' printer
+    m_core.print->saveInvoicePrinterSettings(std::nullopt);
+    QVERIFY(!m_core.print->hasInvoicePrinter());
+    QVERIFY(!QSettings(DatabaseSettings::settingsPath(), QSettings::IniFormat)
+                 .childGroups().contains(QStringLiteral("invoice_printer")));
     QVERIFY(!m_core.print->finishSale(sell(true)));
     QVERIFY(m_core.print->lastError().contains(QStringLiteral("no salió")));
 }

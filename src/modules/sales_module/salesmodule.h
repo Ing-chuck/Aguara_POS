@@ -22,7 +22,7 @@ public:
     SalesModule(ProductService *products, InventoryService *inventory, UserService *users,
                 CashService *cash, SalesService *sales, PrintService *print, CustomerService *customers,
                 ReturnService *returns, PromotionService *promotions, ServiceCatalog *services,
-                InvoiceService *invoices, QWidget *parent = nullptr);
+                InvoiceService *invoices, MeterService *meters, QWidget *parent = nullptr);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -75,6 +75,15 @@ private:
     void openRegister();
     void closeRegister();
     void cashMovement();
+    void transferCash();
+    void payProvider();
+    void receiveAccountPayment();
+    void checkControls();
+    void configureCategories();
+    /// The lines' balances and the counters, at closing or whenever.
+    void runControls(qint64 sessionId);
+    /// After a sale: a line it used that fell below its minimum.
+    void warnLowBalances(const SaleDraft &sold);
     void openDrawer();
     void returnSale();
     void configureMethods();
@@ -94,6 +103,7 @@ private:
     PromotionService *promotions;
     ServiceCatalog *services;
     InvoiceService *invoices;
+    MeterService *meters;
 
     SaleDraft draft;
     QHash<QString, QList<Promotion>> offers;    // by article: what an outage still knows

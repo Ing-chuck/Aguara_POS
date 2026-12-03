@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1679" height="2487" viewBox="0 0 1679 2487">
-<rect width="1679" height="2487" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1933" height="3166" viewBox="0 0 1933 3166">
+<rect width="1933" height="3166" fill="#FFFFFF"/>
 <text x="40" y="42" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#B84A0A" text-anchor="start">Base de datos</text>
-<text x="40" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#52606D" text-anchor="start">Las 39 tablas de la migración 13. Las tablas previstas para la fase 7 siguen en test_database.graphml.</text>
+<text x="40" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#52606D" text-anchor="start">Las 47 tablas de la migración 14. Las tablas previstas para la fase 7 siguen en test_database.graphml.</text>
 <rect x="40" y="90" width="922.2879962921143" height="450" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
 <text x="60" y="118" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Usuarios y auditoría</text>
 <polyline points="116.89866654078165,440 116.89866654078165,387 128.35599970817566,387 128.35599970817566,316" fill="none" stroke="#7B8794" stroke-width="1.1"/>
@@ -267,98 +267,188 @@
 <text x="458.75999879837036" y="1652" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">marca_id</text>
 <text x="514.1039986610413" y="1652" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ marcas</text>
 <text x="458.75999879837036" y="1670" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">excluir</text>
-<rect x="40" y="1871" width="922.2879962921143" height="358" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
-<text x="60" y="1899" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Servicios</text>
-<rect x="62" y="1913" width="122.04799938201904" height="292" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M62 1939 V1917 a4 4 0 0 1 4 -4 H180.04799938201904 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
-<text x="72" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">servicios</text>
+<rect x="40" y="1871" width="922.2879962921143" height="1037" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
+<text x="60" y="1899" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Servicios, saldos y contadores</text>
+<polyline points="192.35999965667725,2302 192.35999965667725,2258 125.96249976754189,2258 125.96249976754189,2097" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="121.46249976754189,2106.0 125.96249976754189,2097 130.46249976754189,2106.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="455.4279987812042,2302 455.4279987812042,2267 133.96249976754189,2267 133.96249976754189,2097" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="129.46249976754189,2106.0 133.96249976754189,2097 138.46249976754189,2106.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="672.1519980430603,2302 672.1519980430603,2276 346.6329990029335,2276 346.6329990029335,2241" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="342.1329990029335,2250.0 346.6329990029335,2241 351.1329990029335,2250.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<rect x="62" y="1913" width="143.92499953508377" height="184" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M62 1939 V1917 a4 4 0 0 1 4 -4 H201.92499953508377 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
+<text x="72" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">proveedor_cuentas</text>
 <text x="70" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
 <text x="88" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
 <text x="88" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
-<text x="88" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
-<text x="88" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pago_al_cliente</text>
-<text x="88" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto_minimo</text>
-<text x="88" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto_maximo</text>
-<text x="88" y="2066" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">montos</text>
-<text x="88" y="2084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_fijo</text>
-<text x="88" y="2102" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_tasa</text>
-<text x="88" y="2120" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_editable</text>
-<text x="88" y="2138" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva</text>
-<text x="88" y="2156" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision_fija</text>
-<text x="88" y="2174" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision_tasa</text>
-<text x="88" y="2192" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
-<rect x="210.04799938201904" y="1913" width="168.0319995880127" height="184" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M210.04799938201904 1939 V1917 a4 4 0 0 1 4 -4 H374.07999897003174 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
-<text x="220.04799938201904" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">servicio_campos</text>
-<text x="218.04799938201904" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="236.04799938201904" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">servicio_id</text>
-<text x="304.7479989528656" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ servicios</text>
-<text x="218.04799938201904" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="236.04799938201904" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">orden</text>
-<text x="236.04799938201904" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
-<text x="236.04799938201904" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
-<text x="236.04799938201904" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">obligatorio</text>
-<text x="236.04799938201904" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">minimo</text>
-<text x="236.04799938201904" y="2066" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">maximo</text>
-<text x="236.04799938201904" y="2084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">confirmar</text>
-<rect x="404.07999897003174" y="1913" width="162.00799989700317" height="274" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M404.07999897003174 1939 V1917 a4 4 0 0 1 4 -4 H562.0879988670349 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
-<text x="414.07999897003174" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_servicios</text>
-<text x="412.07999897003174" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="430.07999897003174" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="430.07999897003174" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
-<text x="481.439998626709" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
-<text x="430.07999897003174" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
-<text x="430.07999897003174" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicio_id</text>
-<text x="492.7559988498688" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ servicios</text>
-<text x="430.07999897003174" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicio</text>
-<text x="430.07999897003174" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
-<text x="430.07999897003174" y="2066" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pago_al_cliente</text>
-<text x="430.07999897003174" y="2084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
-<text x="430.07999897003174" y="2102" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo</text>
-<text x="430.07999897003174" y="2120" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva_tasa</text>
-<text x="430.07999897003174" y="2138" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva</text>
-<text x="430.07999897003174" y="2156" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision</text>
-<text x="430.07999897003174" y="2174" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">datos</text>
-<rect x="40" y="2249" width="922.2879962921143" height="178" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
-<text x="60" y="2277" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Sistema</text>
-<rect x="62" y="2291" width="109.9559998512268" height="76" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M62 2317 V2295 a4 4 0 0 1 4 -4 H167.9559998512268 a4 4 0 0 1 4 4 V2317 Z" fill="#1F2933"/>
-<text x="72" y="2309" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">configuracion</text>
-<text x="70" y="2336" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="88" y="2336" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">clave</text>
-<text x="88" y="2354" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">valor</text>
-<rect x="197.9559998512268" y="2291" width="146.09599947929382" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M197.9559998512268 2317 V2295 a4 4 0 0 1 4 -4 H340.05199933052063 a4 4 0 0 1 4 4 V2317 Z" fill="#1F2933"/>
-<text x="207.9559998512268" y="2309" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">schema_migrations</text>
-<text x="205.9559998512268" y="2336" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="223.9559998512268" y="2336" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">owner</text>
-<text x="205.9559998512268" y="2354" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="223.9559998512268" y="2354" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">version</text>
-<text x="223.9559998512268" y="2372" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">description</text>
-<text x="223.9559998512268" y="2390" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">applied_at</text>
-<rect x="982.2879962921143" y="90" width="656.8199980258942" height="2337" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
+<text x="88" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">proveedor</text>
+<text x="88" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="132.01599979400635" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="88" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">minimo</text>
+<text x="88" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
+<text x="88" y="2066" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">notas</text>
+<text x="88" y="2084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
+<rect x="231.92499953508377" y="1913" width="213.41599893569946" height="328" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M231.92499953508377 1939 V1917 a4 4 0 0 1 4 -4 H441.34099847078323 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
+<text x="241.92499953508377" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">servicios</text>
+<text x="239.92499953508377" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="257.92499953508377" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="257.92499953508377" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
+<text x="257.92499953508377" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="257.92499953508377" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pago_al_cliente</text>
+<text x="257.92499953508377" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto_minimo</text>
+<text x="257.92499953508377" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto_maximo</text>
+<text x="257.92499953508377" y="2066" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">montos</text>
+<text x="257.92499953508377" y="2084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_fijo</text>
+<text x="257.92499953508377" y="2102" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_tasa</text>
+<text x="257.92499953508377" y="2120" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_editable</text>
+<text x="257.92499953508377" y="2138" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva</text>
+<text x="257.92499953508377" y="2156" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision_fija</text>
+<text x="257.92499953508377" y="2174" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision_tasa</text>
+<text x="257.92499953508377" y="2192" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
+<text x="257.92499953508377" y="2210" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cuenta_id</text>
+<text x="315.95699912309647" y="2210" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ proveedor_cuentas</text>
+<text x="257.92499953508377" y="2228" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">extraccion</text>
+<rect x="471.34099847078323" y="1913" width="124.6879997253418" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M471.34099847078323 1939 V1917 a4 4 0 0 1 4 -4 H592.028998196125 a4 4 0 0 1 4 4 V1939 Z" fill="#1F2933"/>
+<text x="481.34099847078323" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">contadores</text>
+<text x="479.34099847078323" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="497.34099847078323" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="497.34099847078323" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
+<text x="497.34099847078323" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="541.3569982647896" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="497.34099847078323" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
+<rect x="62" y="2302" width="260.7199993133545" height="238" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M62 2328 V2306 a4 4 0 0 1 4 -4 H318.7199993133545 a4 4 0 0 1 4 4 V2328 Z" fill="#1F2933"/>
+<text x="72" y="2320" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">proveedor_movimientos</text>
+<text x="70" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="88" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="88" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cuenta_id</text>
+<text x="146.0319995880127" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ proveedor_cuentas</text>
+<text x="88" y="2383" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="88" y="2401" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="88" y="2419" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="88" y="2437" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
+<text x="88" y="2455" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pagado</text>
+<text x="88" y="2473" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="139.35999965667725" y="2473" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="88" y="2491" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_movimiento_id</text>
+<text x="200.0319995880127" y="2491" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ caja_movimientos</text>
+<text x="88" y="2509" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="88" y="2527" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nota</text>
+<rect x="348.7199993133545" y="2302" width="213.41599893569946" height="166" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M348.7199993133545 2328 V2306 a4 4 0 0 1 4 -4 H558.135998249054 a4 4 0 0 1 4 4 V2328 Z" fill="#1F2933"/>
+<text x="358.7199993133545" y="2320" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">proveedor_controles</text>
+<text x="356.7199993133545" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="374.7199993133545" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="374.7199993133545" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cuenta_id</text>
+<text x="432.7519989013672" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ proveedor_cuentas</text>
+<text x="374.7199993133545" y="2383" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="374.7199993133545" y="2401" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="431.4079990386963" y="2401" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="374.7199993133545" y="2419" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sistema</text>
+<text x="374.7199993133545" y="2437" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">informado</text>
+<text x="374.7199993133545" y="2455" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<rect x="588.135998249054" y="2302" width="168.0319995880127" height="184" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M588.135998249054 2328 V2306 a4 4 0 0 1 4 -4 H752.1679978370667 a4 4 0 0 1 4 4 V2328 Z" fill="#1F2933"/>
+<text x="598.135998249054" y="2320" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">servicio_campos</text>
+<text x="596.135998249054" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="614.135998249054" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">servicio_id</text>
+<text x="682.8359978199005" y="2347" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ servicios</text>
+<text x="596.135998249054" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="614.135998249054" y="2365" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">orden</text>
+<text x="614.135998249054" y="2383" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
+<text x="614.135998249054" y="2401" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="614.135998249054" y="2419" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">obligatorio</text>
+<text x="614.135998249054" y="2437" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">minimo</text>
+<text x="614.135998249054" y="2455" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">maximo</text>
+<text x="614.135998249054" y="2473" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">confirmar</text>
+<rect x="62" y="2574" width="213.41599893569946" height="310" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M62 2600 V2578 a4 4 0 0 1 4 -4 H271.41599893569946 a4 4 0 0 1 4 4 V2600 Z" fill="#1F2933"/>
+<text x="72" y="2592" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_servicios</text>
+<text x="70" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="88" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="88" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="139.35999965667725" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="88" y="2655" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
+<text x="88" y="2673" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicio_id</text>
+<text x="150.67599987983704" y="2673" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ servicios</text>
+<text x="88" y="2691" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicio</text>
+<text x="88" y="2709" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="88" y="2727" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pago_al_cliente</text>
+<text x="88" y="2745" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="88" y="2763" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo</text>
+<text x="88" y="2781" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva_tasa</text>
+<text x="88" y="2799" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cargo_iva</text>
+<text x="88" y="2817" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">comision</text>
+<text x="88" y="2835" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">datos</text>
+<text x="88" y="2853" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cuenta_id</text>
+<text x="146.0319995880127" y="2853" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ proveedor_cuentas</text>
+<text x="88" y="2871" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">extraccion</text>
+<rect x="301.41599893569946" y="2574" width="209.35999965667725" height="76" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M301.41599893569946 2600 V2578 a4 4 0 0 1 4 -4 H506.7759985923767 a4 4 0 0 1 4 4 V2600 Z" fill="#1F2933"/>
+<text x="311.41599893569946" y="2592" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">contador_productos</text>
+<text x="309.41599893569946" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="327.41599893569946" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">contador_id</text>
+<text x="402.0919988155365" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ contadores</text>
+<text x="309.41599893569946" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="327.41599893569946" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">producto_codigo</text>
+<text x="431.41999888420105" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ productos</text>
+<rect x="536.7759985923767" y="2574" width="185.38399934768677" height="184" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M536.7759985923767 2600 V2578 a4 4 0 0 1 4 -4 H718.1599979400635 a4 4 0 0 1 4 4 V2600 Z" fill="#1F2933"/>
+<text x="546.7759985923767" y="2592" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">contador_lecturas</text>
+<text x="544.7759985923767" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="562.7759985923767" y="2619" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="562.7759985923767" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">contador_id</text>
+<text x="631.4759981632233" y="2637" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ contadores</text>
+<text x="562.7759985923767" y="2655" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="562.7759985923767" y="2673" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">valor</text>
+<text x="562.7759985923767" y="2691" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">propias</text>
+<text x="562.7759985923767" y="2709" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="619.4639983177185" y="2709" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="562.7759985923767" y="2727" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="562.7759985923767" y="2745" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nota</text>
+<rect x="40" y="2928" width="922.2879962921143" height="178" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
+<text x="60" y="2956" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Sistema</text>
+<rect x="62" y="2970" width="109.9559998512268" height="76" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M62 2996 V2974 a4 4 0 0 1 4 -4 H167.9559998512268 a4 4 0 0 1 4 4 V2996 Z" fill="#1F2933"/>
+<text x="72" y="2988" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">configuracion</text>
+<text x="70" y="3015" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="88" y="3015" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">clave</text>
+<text x="88" y="3033" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">valor</text>
+<rect x="197.9559998512268" y="2970" width="146.09599947929382" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M197.9559998512268 2996 V2974 a4 4 0 0 1 4 -4 H340.05199933052063 a4 4 0 0 1 4 4 V2996 Z" fill="#1F2933"/>
+<text x="207.9559998512268" y="2988" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">schema_migrations</text>
+<text x="205.9559998512268" y="3015" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="223.9559998512268" y="3015" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">owner</text>
+<text x="205.9559998512268" y="3033" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="223.9559998512268" y="3033" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">version</text>
+<text x="223.9559998512268" y="3051" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">description</text>
+<text x="223.9559998512268" y="3069" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">applied_at</text>
+<rect x="982.2879962921143" y="90" width="911.5359973907471" height="3016" rx="6" ry="6" fill="#F5F7FA" stroke="#CBD2D9" stroke-width="1.2"/>
 <text x="1002.2879962921143" y="118" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#B84A0A" text-anchor="start">Caja, ventas y devoluciones</text>
-<polyline points="1068.6419960260391,386 1068.6419960260391,351 1054.965996146202,351 1054.965996146202,244" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polyline points="1068.6419960260391,440 1068.6419960260391,405 1054.965996146202,405 1054.965996146202,244" fill="none" stroke="#7B8794" stroke-width="1.1"/>
 <polygon points="1050.465996146202,253.0 1054.965996146202,244 1059.465996146202,253.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1221.339995622635,386 1221.339995622635,360 1062.965996146202,360 1062.965996146202,244" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polyline points="1221.339995622635,440 1221.339995622635,414 1062.965996146202,414 1062.965996146202,244" fill="none" stroke="#7B8794" stroke-width="1.1"/>
 <polygon points="1058.465996146202,253.0 1062.965996146202,244 1067.465996146202,253.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1099.3139959573746,721 1099.3139959573746,677 1060.6419960260391,677 1060.6419960260391,660" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1056.1419960260391,669.0 1060.6419960260391,660 1065.1419960260391,669.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1313.0319952964783,721 1313.0319952964783,686 1068.6419960260391,686 1068.6419960260391,660" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1064.1419960260391,669.0 1068.6419960260391,660 1073.1419960260391,669.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1524.415994644165,721 1524.415994644165,695 1076.6419960260391,695 1076.6419960260391,660" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1072.1419960260391,669.0 1076.6419960260391,660 1081.1419960260391,669.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1104.3239958286285,1326 1104.3239958286285,1282 1516.415994644165,1282 1516.415994644165,1265" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1511.915994644165,1274.0 1516.415994644165,1265 1520.915994644165,1274.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1300.0479950904846,1326 1300.0479950904846,1291 1524.415994644165,1291 1524.415994644165,1265" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1519.915994644165,1274.0 1524.415994644165,1265 1528.915994644165,1274.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1488.4279944896698,1326 1488.4279944896698,1300 1532.415994644165,1300 1532.415994644165,1265" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1527.915994644165,1274.0 1532.415994644165,1265 1536.915994644165,1274.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1105.319995880127,1742 1105.319995880127,1707 1480.4279944896698,1707 1480.4279944896698,1582" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1475.9279944896698,1591.0 1480.4279944896698,1582 1484.9279944896698,1591.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
-<polyline points="1333.3839950561523,1742 1333.3839950561523,1716 1488.4279944896698,1716 1488.4279944896698,1582" fill="none" stroke="#7B8794" stroke-width="1.1"/>
-<polygon points="1483.9279944896698,1591.0 1488.4279944896698,1582 1492.9279944896698,1591.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1099.3139959573746,775 1099.3139959573746,731 1060.6419960260391,731 1060.6419960260391,714" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1056.1419960260391,723.0 1060.6419960260391,714 1065.1419960260391,723.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1327.0479950904846,775 1327.0479950904846,740 1068.6419960260391,740 1068.6419960260391,714" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1064.1419960260391,723.0 1068.6419960260391,714 1073.1419960260391,723.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1552.4479942321777,775 1552.4479942321777,749 1076.6419960260391,749 1076.6419960260391,714" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1072.1419960260391,723.0 1076.6419960260391,714 1081.1419960260391,723.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1104.3239958286285,1380 1104.3239958286285,1336 1544.4479942321777,1336 1544.4479942321777,1319" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1539.9479942321777,1328.0 1544.4479942321777,1319 1548.9479942321777,1328.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1300.0479950904846,1380 1300.0479950904846,1345 1552.4479942321777,1345 1552.4479942321777,1319" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1547.9479942321777,1328.0 1552.4479942321777,1319 1556.9479942321777,1328.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1488.4279944896698,1380 1488.4279944896698,1354 1560.4479942321777,1354 1560.4479942321777,1319" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1555.9479942321777,1328.0 1560.4479942321777,1319 1564.9479942321777,1328.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1105.319995880127,1805 1105.319995880127,1761 1480.4279944896698,1761 1480.4279944896698,1636" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1475.9279944896698,1645.0 1480.4279944896698,1636 1484.9279944896698,1645.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1333.3839950561523,1805 1333.3839950561523,1770 1488.4279944896698,1770 1488.4279944896698,1636" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1483.9279944896698,1645.0 1488.4279944896698,1636 1492.9279944896698,1645.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
+<polyline points="1741.463994026184,1805 1741.463994026184,1779 1496.4279944896698,1779 1496.4279944896698,1636" fill="none" stroke="#7B8794" stroke-width="1.1"/>
+<polygon points="1491.9279944896698,1645.0 1496.4279944896698,1636 1500.9279944896698,1645.0" fill="#7B8794" stroke="#7B8794" stroke-width="1.2"/>
 <rect x="1004.2879962921143" y="132" width="117.35599970817566" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
 <path d="M1004.2879962921143 158 V136 a4 4 0 0 1 4 -4 H1117.64399600029 a4 4 0 0 1 4 4 V158 Z" fill="#1F2933"/>
 <text x="1014.2879962921143" y="150" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">cajas</text>
@@ -367,7 +457,7 @@
 <text x="1030.2879962921143" y="195" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
 <text x="1030.2879962921143" y="213" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">puesto</text>
 <text x="1030.2879962921143" y="231" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">ultimo_numero</text>
-<rect x="1147.64399600029" y="132" width="123.37999939918518" height="202" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<rect x="1147.64399600029" y="132" width="123.37999939918518" height="256" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
 <path d="M1147.64399600029 158 V136 a4 4 0 0 1 4 -4 H1267.023995399475 a4 4 0 0 1 4 4 V158 Z" fill="#1F2933"/>
 <text x="1157.64399600029" y="150" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">clientes</text>
 <text x="1155.64399600029" y="177" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
@@ -380,6 +470,9 @@
 <text x="1173.64399600029" y="285" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">correo</text>
 <text x="1173.64399600029" y="303" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
 <text x="1173.64399600029" y="321" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">alta</text>
+<text x="1173.64399600029" y="339" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">credito</text>
+<text x="1173.64399600029" y="357" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">limite_credito</text>
+<text x="1173.64399600029" y="375" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
 <rect x="1297.023995399475" y="132" width="127.29799973964691" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
 <path d="M1297.023995399475 158 V136 a4 4 0 0 1 4 -4 H1420.321995139122 a4 4 0 0 1 4 4 V158 Z" fill="#1F2933"/>
 <text x="1307.023995399475" y="150" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">modos_de_pago</text>
@@ -388,193 +481,227 @@
 <text x="1323.023995399475" y="195" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">requiere_codigo</text>
 <text x="1323.023995399475" y="213" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
 <text x="1323.023995399475" y="231" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">orden</text>
-<rect x="1004.2879962921143" y="386" width="128.70799946784973" height="274" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1004.2879962921143 412 V390 a4 4 0 0 1 4 -4 H1128.995995759964 a4 4 0 0 1 4 4 V412 Z" fill="#1F2933"/>
-<text x="1014.2879962921143" y="404" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">sesiones_caja</text>
-<text x="1012.2879962921143" y="431" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="431" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1030.2879962921143" y="449" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
-<text x="1074.3039960861206" y="449" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
-<text x="1030.2879962921143" y="467" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">estado</text>
-<text x="1030.2879962921143" y="485" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">apertura</text>
-<text x="1030.2879962921143" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario_apertura</text>
-<text x="1030.2879962921143" y="521" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fondo</text>
-<text x="1030.2879962921143" y="539" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cierre</text>
-<text x="1030.2879962921143" y="557" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario_cierre</text>
-<text x="1030.2879962921143" y="575" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">esperado</text>
-<text x="1030.2879962921143" y="593" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">contado</text>
-<text x="1030.2879962921143" y="611" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">diferencia</text>
-<text x="1030.2879962921143" y="629" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
-<text x="1030.2879962921143" y="647" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">autorizado_por</text>
-<rect x="1158.995995759964" y="386" width="124.6879997253418" height="130" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1158.995995759964 412 V390 a4 4 0 0 1 4 -4 H1279.6839954853058 a4 4 0 0 1 4 4 V412 Z" fill="#1F2933"/>
-<text x="1168.995995759964" y="404" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_espera</text>
-<text x="1166.995995759964" y="431" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1184.995995759964" y="431" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1184.995995759964" y="449" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
-<text x="1229.0119955539703" y="449" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
-<text x="1184.995995759964" y="467" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
-<text x="1184.995995759964" y="485" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
-<text x="1184.995995759964" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">datos</text>
-<rect x="1004.2879962921143" y="721" width="190.05199933052063" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1004.2879962921143 747 V725 a4 4 0 0 1 4 -4 H1190.339995622635 a4 4 0 0 1 4 4 V747 Z" fill="#1F2933"/>
-<text x="1014.2879962921143" y="739" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">sesion_conteos</text>
-<text x="1012.2879962921143" y="766" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="766" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">sesion_id</text>
-<text x="1091.64399600029" y="766" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
-<text x="1012.2879962921143" y="784" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="784" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">momento</text>
-<text x="1012.2879962921143" y="802" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="802" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">denominacion</text>
-<text x="1030.2879962921143" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
-<rect x="1220.339995622635" y="721" width="185.38399934768677" height="166" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1220.339995622635 747 V725 a4 4 0 0 1 4 -4 H1401.7239949703217 a4 4 0 0 1 4 4 V747 Z" fill="#1F2933"/>
-<text x="1230.339995622635" y="739" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">caja_movimientos</text>
-<text x="1228.339995622635" y="766" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1246.339995622635" y="766" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1246.339995622635" y="784" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
-<text x="1303.0279953479767" y="784" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
-<text x="1246.339995622635" y="802" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
-<text x="1246.339995622635" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
-<text x="1246.339995622635" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
-<text x="1246.339995622635" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
-<text x="1246.339995622635" y="874" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
-<rect x="1431.7239949703217" y="721" width="185.38399934768677" height="544" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1431.7239949703217 747 V725 a4 4 0 0 1 4 -4 H1613.1079943180084 a4 4 0 0 1 4 4 V747 Z" fill="#1F2933"/>
-<text x="1441.7239949703217" y="739" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas</text>
-<text x="1439.7239949703217" y="766" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1457.7239949703217" y="766" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1457.7239949703217" y="784" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
-<text x="1501.739994764328" y="784" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
-<text x="1457.7239949703217" y="802" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
-<text x="1514.4119946956635" y="802" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
-<text x="1457.7239949703217" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">numero</text>
-<text x="1457.7239949703217" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
-<text x="1457.7239949703217" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
-<text x="1457.7239949703217" y="874" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">estado</text>
-<text x="1457.7239949703217" y="892" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">bruto</text>
-<text x="1457.7239949703217" y="910" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento</text>
-<text x="1457.7239949703217" y="928" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">neto</text>
-<text x="1457.7239949703217" y="946" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">redondeo</text>
-<text x="1457.7239949703217" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">total</text>
-<text x="1457.7239949703217" y="982" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">gravado10</text>
-<text x="1457.7239949703217" y="1000" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva10</text>
-<text x="1457.7239949703217" y="1018" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">gravado5</text>
-<text x="1457.7239949703217" y="1036" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva5</text>
-<text x="1457.7239949703217" y="1054" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">exento</text>
-<text x="1457.7239949703217" y="1072" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">anulada_por</text>
-<text x="1457.7239949703217" y="1090" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">anulada_fecha</text>
-<text x="1457.7239949703217" y="1108" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
-<text x="1457.7239949703217" y="1126" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">impresiones</text>
-<text x="1457.7239949703217" y="1144" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">uuid</text>
-<text x="1457.7239949703217" y="1162" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
-<text x="1514.4119946956635" y="1162" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
-<text x="1457.7239949703217" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_nombre</text>
-<text x="1457.7239949703217" y="1198" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_documento</text>
-<text x="1457.7239949703217" y="1216" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicios</text>
-<text x="1457.7239949703217" y="1234" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">timbrado_id</text>
-<text x="1526.4119946956635" y="1234" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ timbrados</text>
-<text x="1457.7239949703217" y="1252" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">factura</text>
-<rect x="1004.2879962921143" y="1326" width="200.07199907302856" height="364" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1004.2879962921143 1352 V1330 a4 4 0 0 1 4 -4 H1200.3599953651428 a4 4 0 0 1 4 4 V1352 Z" fill="#1F2933"/>
-<text x="1014.2879962921143" y="1344" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_items</text>
-<text x="1012.2879962921143" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1030.2879962921143" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
-<text x="1081.6479959487915" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
-<text x="1030.2879962921143" y="1407" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
-<text x="1030.2879962921143" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">producto_codigo</text>
-<text x="1125.0039956569672" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ productos</text>
-<text x="1030.2879962921143" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descripcion</text>
-<text x="1030.2879962921143" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">unidad</text>
-<text x="1030.2879962921143" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">decimales</text>
-<text x="1030.2879962921143" y="1497" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
-<text x="1030.2879962921143" y="1515" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">precio_unitario</text>
-<text x="1030.2879962921143" y="1533" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">bruto</text>
-<text x="1030.2879962921143" y="1551" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento</text>
-<text x="1030.2879962921143" y="1569" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
-<text x="1030.2879962921143" y="1587" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva_tasa</text>
-<text x="1030.2879962921143" y="1605" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva</text>
-<text x="1030.2879962921143" y="1623" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">costo_unitario</text>
-<text x="1030.2879962921143" y="1641" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">promocion_id</text>
-<text x="1108.3119959831238" y="1641" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ promociones</text>
-<text x="1030.2879962921143" y="1659" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">promocion</text>
-<text x="1030.2879962921143" y="1677" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento_promocion</text>
-<rect x="1230.3599953651428" y="1326" width="139.3759994506836" height="148" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1230.3599953651428 1352 V1330 a4 4 0 0 1 4 -4 H1365.7359948158264 a4 4 0 0 1 4 4 V1352 Z" fill="#1F2933"/>
-<text x="1240.3599953651428" y="1344" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_pagos</text>
-<text x="1238.3599953651428" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1256.3599953651428" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1256.3599953651428" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
-<text x="1307.71999502182" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
-<text x="1256.3599953651428" y="1407" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">medio</text>
-<text x="1256.3599953651428" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
-<text x="1256.3599953651428" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">vuelto</text>
-<text x="1256.3599953651428" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">referencia</text>
-<rect x="1395.7359948158264" y="1326" width="185.38399934768677" height="256" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1395.7359948158264 1352 V1330 a4 4 0 0 1 4 -4 H1577.1199941635132 a4 4 0 0 1 4 4 V1352 Z" fill="#1F2933"/>
-<text x="1405.7359948158264" y="1344" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">devoluciones</text>
-<text x="1403.7359948158264" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1421.7359948158264" y="1371" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1421.7359948158264" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
-<text x="1473.0959944725037" y="1389" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
-<text x="1421.7359948158264" y="1407" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
-<text x="1465.7519946098328" y="1407" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
-<text x="1421.7359948158264" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
-<text x="1478.4239945411682" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
-<text x="1421.7359948158264" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
-<text x="1421.7359948158264" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
-<text x="1421.7359948158264" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">autorizo</text>
-<text x="1421.7359948158264" y="1497" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
-<text x="1421.7359948158264" y="1515" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
-<text x="1421.7359948158264" y="1533" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pagado</text>
-<text x="1421.7359948158264" y="1551" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">medio</text>
-<text x="1421.7359948158264" y="1569" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">referencia</text>
-<rect x="1004.2879962921143" y="1742" width="202.0639991760254" height="220" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1004.2879962921143 1768 V1746 a4 4 0 0 1 4 -4 H1202.3519954681396 a4 4 0 0 1 4 4 V1768 Z" fill="#1F2933"/>
-<text x="1014.2879962921143" y="1760" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">devoluciones_items</text>
-<text x="1012.2879962921143" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1030.2879962921143" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1030.2879962921143" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">devolucion_id</text>
-<text x="1109.6559958457947" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ devoluciones</text>
-<text x="1030.2879962921143" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
-<text x="1030.2879962921143" y="1841" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">producto_codigo</text>
-<text x="1125.0039956569672" y="1841" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ productos</text>
-<text x="1030.2879962921143" y="1859" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descripcion</text>
-<text x="1030.2879962921143" y="1877" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">unidad</text>
-<text x="1030.2879962921143" y="1895" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">decimales</text>
-<text x="1030.2879962921143" y="1913" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
-<text x="1030.2879962921143" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
-<text x="1030.2879962921143" y="1949" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva</text>
-<rect x="1232.3519954681396" y="1742" width="202.0639991760254" height="166" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1232.3519954681396 1768 V1746 a4 4 0 0 1 4 -4 H1430.415994644165 a4 4 0 0 1 4 4 V1768 Z" fill="#1F2933"/>
-<text x="1242.3519954681396" y="1760" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">notas_credito</text>
-<text x="1240.3519954681396" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1258.3519954681396" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1258.3519954681396" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">devolucion_id</text>
-<text x="1337.71999502182" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ devoluciones</text>
-<text x="1258.3519954681396" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
-<text x="1315.0399951934814" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
-<text x="1258.3519954681396" y="1841" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_nombre</text>
-<text x="1258.3519954681396" y="1859" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
-<text x="1258.3519954681396" y="1877" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
-<text x="1258.3519954681396" y="1895" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
-<rect x="1460.415994644165" y="1742" width="124.6879997253418" height="256" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
-<path d="M1460.415994644165 1768 V1746 a4 4 0 0 1 4 -4 H1581.1039943695068 a4 4 0 0 1 4 4 V1768 Z" fill="#1F2933"/>
-<text x="1470.415994644165" y="1760" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">timbrados</text>
-<text x="1468.415994644165" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
-<text x="1486.415994644165" y="1787" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
-<text x="1486.415994644165" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">numero</text>
-<text x="1486.415994644165" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">inicio</text>
-<text x="1486.415994644165" y="1841" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fin</text>
-<text x="1486.415994644165" y="1859" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">establecimiento</text>
-<text x="1486.415994644165" y="1877" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">punto</text>
-<text x="1486.415994644165" y="1895" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">desde</text>
-<text x="1486.415994644165" y="1913" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">hasta</text>
-<text x="1486.415994644165" y="1931" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">ultimo</text>
-<text x="1486.415994644165" y="1949" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
-<text x="1530.4319944381714" y="1949" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
-<text x="1486.415994644165" y="1967" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">direccion</text>
-<text x="1486.415994644165" y="1985" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
-<text x="40" y="2463" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">Las flechas unen tablas de filas contiguas. Las demás relaciones figuran en la columna (→ tabla). Solo se muestran las claves foráneas declaradas.</text>
+<rect x="1450.321995139122" y="132" width="130.92499953508377" height="94" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1450.321995139122 158 V136 a4 4 0 0 1 4 -4 H1577.2469946742058 a4 4 0 0 1 4 4 V158 Z" fill="#1F2933"/>
+<text x="1460.321995139122" y="150" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">categorias_gasto</text>
+<text x="1458.321995139122" y="177" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1476.321995139122" y="177" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1476.321995139122" y="195" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nombre</text>
+<text x="1476.321995139122" y="213" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
+<rect x="1004.2879962921143" y="440" width="128.70799946784973" height="274" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1004.2879962921143 466 V444 a4 4 0 0 1 4 -4 H1128.995995759964 a4 4 0 0 1 4 4 V466 Z" fill="#1F2933"/>
+<text x="1014.2879962921143" y="458" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">sesiones_caja</text>
+<text x="1012.2879962921143" y="485" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="485" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1030.2879962921143" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="1074.3039960861206" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="1030.2879962921143" y="521" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">estado</text>
+<text x="1030.2879962921143" y="539" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">apertura</text>
+<text x="1030.2879962921143" y="557" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario_apertura</text>
+<text x="1030.2879962921143" y="575" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fondo</text>
+<text x="1030.2879962921143" y="593" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cierre</text>
+<text x="1030.2879962921143" y="611" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario_cierre</text>
+<text x="1030.2879962921143" y="629" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">esperado</text>
+<text x="1030.2879962921143" y="647" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">contado</text>
+<text x="1030.2879962921143" y="665" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">diferencia</text>
+<text x="1030.2879962921143" y="683" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
+<text x="1030.2879962921143" y="701" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">autorizado_por</text>
+<rect x="1158.995995759964" y="440" width="124.6879997253418" height="130" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1158.995995759964 466 V444 a4 4 0 0 1 4 -4 H1279.6839954853058 a4 4 0 0 1 4 4 V466 Z" fill="#1F2933"/>
+<text x="1168.995995759964" y="458" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_espera</text>
+<text x="1166.995995759964" y="485" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1184.995995759964" y="485" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1184.995995759964" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="1229.0119955539703" y="503" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="1184.995995759964" y="521" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1184.995995759964" y="539" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="1184.995995759964" y="557" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">datos</text>
+<rect x="1004.2879962921143" y="775" width="190.05199933052063" height="112" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1004.2879962921143 801 V779 a4 4 0 0 1 4 -4 H1190.339995622635 a4 4 0 0 1 4 4 V801 Z" fill="#1F2933"/>
+<text x="1014.2879962921143" y="793" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">sesion_conteos</text>
+<text x="1012.2879962921143" y="820" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="1091.64399600029" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="1012.2879962921143" y="838" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">momento</text>
+<text x="1012.2879962921143" y="856" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">denominacion</text>
+<text x="1030.2879962921143" y="874" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
+<rect x="1220.339995622635" y="775" width="213.41599893569946" height="274" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1220.339995622635 801 V779 a4 4 0 0 1 4 -4 H1429.7559945583344 a4 4 0 0 1 4 4 V801 Z" fill="#1F2933"/>
+<text x="1230.339995622635" y="793" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">caja_movimientos</text>
+<text x="1228.339995622635" y="820" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1246.339995622635" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1246.339995622635" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="1303.0279953479767" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="1246.339995622635" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1246.339995622635" y="874" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="1246.339995622635" y="892" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="1246.339995622635" y="910" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
+<text x="1246.339995622635" y="928" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="1246.339995622635" y="946" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">categoria</text>
+<text x="1246.339995622635" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">medio</text>
+<text x="1246.339995622635" y="982" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">referencia</text>
+<text x="1246.339995622635" y="1000" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
+<text x="1303.0279953479767" y="1000" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
+<text x="1246.339995622635" y="1018" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cuenta_id</text>
+<text x="1304.3719952106476" y="1018" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ proveedor_cuentas</text>
+<text x="1246.339995622635" y="1036" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">contraparte_id</text>
+<rect x="1459.7559945583344" y="775" width="185.38399934768677" height="544" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1459.7559945583344 801 V779 a4 4 0 0 1 4 -4 H1641.1399939060211 a4 4 0 0 1 4 4 V801 Z" fill="#1F2933"/>
+<text x="1469.7559945583344" y="793" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas</text>
+<text x="1467.7559945583344" y="820" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1485.7559945583344" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1485.7559945583344" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="1529.7719943523407" y="838" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="1485.7559945583344" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="1542.4439942836761" y="856" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="1485.7559945583344" y="874" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">numero</text>
+<text x="1485.7559945583344" y="892" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1485.7559945583344" y="910" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="1485.7559945583344" y="928" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">estado</text>
+<text x="1485.7559945583344" y="946" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">bruto</text>
+<text x="1485.7559945583344" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento</text>
+<text x="1485.7559945583344" y="982" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">neto</text>
+<text x="1485.7559945583344" y="1000" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">redondeo</text>
+<text x="1485.7559945583344" y="1018" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">total</text>
+<text x="1485.7559945583344" y="1036" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">gravado10</text>
+<text x="1485.7559945583344" y="1054" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva10</text>
+<text x="1485.7559945583344" y="1072" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">gravado5</text>
+<text x="1485.7559945583344" y="1090" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva5</text>
+<text x="1485.7559945583344" y="1108" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">exento</text>
+<text x="1485.7559945583344" y="1126" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">anulada_por</text>
+<text x="1485.7559945583344" y="1144" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">anulada_fecha</text>
+<text x="1485.7559945583344" y="1162" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
+<text x="1485.7559945583344" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">impresiones</text>
+<text x="1485.7559945583344" y="1198" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">uuid</text>
+<text x="1485.7559945583344" y="1216" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
+<text x="1542.4439942836761" y="1216" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
+<text x="1485.7559945583344" y="1234" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_nombre</text>
+<text x="1485.7559945583344" y="1252" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_documento</text>
+<text x="1485.7559945583344" y="1270" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">servicios</text>
+<text x="1485.7559945583344" y="1288" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">timbrado_id</text>
+<text x="1554.4439942836761" y="1288" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ timbrados</text>
+<text x="1485.7559945583344" y="1306" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">factura</text>
+<rect x="1004.2879962921143" y="1380" width="200.07199907302856" height="364" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1004.2879962921143 1406 V1384 a4 4 0 0 1 4 -4 H1200.3599953651428 a4 4 0 0 1 4 4 V1406 Z" fill="#1F2933"/>
+<text x="1014.2879962921143" y="1398" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_items</text>
+<text x="1012.2879962921143" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1030.2879962921143" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="1081.6479959487915" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="1030.2879962921143" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
+<text x="1030.2879962921143" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">producto_codigo</text>
+<text x="1125.0039956569672" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ productos</text>
+<text x="1030.2879962921143" y="1497" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descripcion</text>
+<text x="1030.2879962921143" y="1515" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">unidad</text>
+<text x="1030.2879962921143" y="1533" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">decimales</text>
+<text x="1030.2879962921143" y="1551" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
+<text x="1030.2879962921143" y="1569" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">precio_unitario</text>
+<text x="1030.2879962921143" y="1587" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">bruto</text>
+<text x="1030.2879962921143" y="1605" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento</text>
+<text x="1030.2879962921143" y="1623" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
+<text x="1030.2879962921143" y="1641" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva_tasa</text>
+<text x="1030.2879962921143" y="1659" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva</text>
+<text x="1030.2879962921143" y="1677" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">costo_unitario</text>
+<text x="1030.2879962921143" y="1695" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">promocion_id</text>
+<text x="1108.3119959831238" y="1695" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ promociones</text>
+<text x="1030.2879962921143" y="1713" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">promocion</text>
+<text x="1030.2879962921143" y="1731" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descuento_promocion</text>
+<rect x="1230.3599953651428" y="1380" width="139.3759994506836" height="148" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1230.3599953651428 1406 V1384 a4 4 0 0 1 4 -4 H1365.7359948158264 a4 4 0 0 1 4 4 V1406 Z" fill="#1F2933"/>
+<text x="1240.3599953651428" y="1398" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">ventas_pagos</text>
+<text x="1238.3599953651428" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1256.3599953651428" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1256.3599953651428" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="1307.71999502182" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="1256.3599953651428" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">medio</text>
+<text x="1256.3599953651428" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="1256.3599953651428" y="1497" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">vuelto</text>
+<text x="1256.3599953651428" y="1515" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">referencia</text>
+<rect x="1395.7359948158264" y="1380" width="185.38399934768677" height="256" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1395.7359948158264 1406 V1384 a4 4 0 0 1 4 -4 H1577.1199941635132 a4 4 0 0 1 4 4 V1406 Z" fill="#1F2933"/>
+<text x="1405.7359948158264" y="1398" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">devoluciones</text>
+<text x="1403.7359948158264" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1421.7359948158264" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1421.7359948158264" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="1473.0959944725037" y="1443" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="1421.7359948158264" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="1465.7519946098328" y="1461" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="1421.7359948158264" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">sesion_id</text>
+<text x="1478.4239945411682" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ sesiones_caja</text>
+<text x="1421.7359948158264" y="1497" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1421.7359948158264" y="1515" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="1421.7359948158264" y="1533" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">autorizo</text>
+<text x="1421.7359948158264" y="1551" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">motivo</text>
+<text x="1421.7359948158264" y="1569" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
+<text x="1421.7359948158264" y="1587" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">pagado</text>
+<text x="1421.7359948158264" y="1605" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">medio</text>
+<text x="1421.7359948158264" y="1623" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">referencia</text>
+<rect x="1004.2879962921143" y="1805" width="202.0639991760254" height="220" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1004.2879962921143 1831 V1809 a4 4 0 0 1 4 -4 H1202.3519954681396 a4 4 0 0 1 4 4 V1831 Z" fill="#1F2933"/>
+<text x="1014.2879962921143" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">devoluciones_items</text>
+<text x="1012.2879962921143" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1030.2879962921143" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1030.2879962921143" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">devolucion_id</text>
+<text x="1109.6559958457947" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ devoluciones</text>
+<text x="1030.2879962921143" y="1886" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">linea</text>
+<text x="1030.2879962921143" y="1904" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">producto_codigo</text>
+<text x="1125.0039956569672" y="1904" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ productos</text>
+<text x="1030.2879962921143" y="1922" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">descripcion</text>
+<text x="1030.2879962921143" y="1940" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">unidad</text>
+<text x="1030.2879962921143" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">decimales</text>
+<text x="1030.2879962921143" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cantidad</text>
+<text x="1030.2879962921143" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">importe</text>
+<text x="1030.2879962921143" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">iva</text>
+<rect x="1232.3519954681396" y="1805" width="202.0639991760254" height="166" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1232.3519954681396 1831 V1809 a4 4 0 0 1 4 -4 H1430.415994644165 a4 4 0 0 1 4 4 V1831 Z" fill="#1F2933"/>
+<text x="1242.3519954681396" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">notas_credito</text>
+<text x="1240.3519954681396" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1258.3519954681396" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1258.3519954681396" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">devolucion_id</text>
+<text x="1337.71999502182" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ devoluciones</text>
+<text x="1258.3519954681396" y="1886" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
+<text x="1315.0399951934814" y="1886" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
+<text x="1258.3519954681396" y="1904" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_nombre</text>
+<text x="1258.3519954681396" y="1922" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1258.3519954681396" y="1940" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="1258.3519954681396" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
+<rect x="1460.415994644165" y="1805" width="124.6879997253418" height="256" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1460.415994644165 1831 V1809 a4 4 0 0 1 4 -4 H1581.1039943695068 a4 4 0 0 1 4 4 V1831 Z" fill="#1F2933"/>
+<text x="1470.415994644165" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">timbrados</text>
+<text x="1468.415994644165" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1486.415994644165" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1486.415994644165" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">numero</text>
+<text x="1486.415994644165" y="1886" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">inicio</text>
+<text x="1486.415994644165" y="1904" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fin</text>
+<text x="1486.415994644165" y="1922" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">establecimiento</text>
+<text x="1486.415994644165" y="1940" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">punto</text>
+<text x="1486.415994644165" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">desde</text>
+<text x="1486.415994644165" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">hasta</text>
+<text x="1486.415994644165" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">ultimo</text>
+<text x="1486.415994644165" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_id</text>
+<text x="1530.4319944381714" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ cajas</text>
+<text x="1486.415994644165" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">direccion</text>
+<text x="1486.415994644165" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">activo</text>
+<rect x="1611.1039943695068" y="1805" width="260.7199993133545" height="238" rx="4" ry="4" fill="#FFFFFF" stroke="#CBD2D9" stroke-width="1.2"/>
+<path d="M1611.1039943695068 1831 V1809 a4 4 0 0 1 4 -4 H1867.8239936828613 a4 4 0 0 1 4 4 V1831 Z" fill="#1F2933"/>
+<text x="1621.1039943695068" y="1823" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="start">cliente_movimientos</text>
+<text x="1619.1039943695068" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#B84A0A" text-anchor="start">PK</text>
+<text x="1637.1039943695068" y="1850" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#1F2933" text-anchor="start">id</text>
+<text x="1637.1039943695068" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">cliente_id</text>
+<text x="1693.7919940948486" y="1868" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ clientes</text>
+<text x="1637.1039943695068" y="1886" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">fecha</text>
+<text x="1637.1039943695068" y="1904" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">tipo</text>
+<text x="1637.1039943695068" y="1922" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">monto</text>
+<text x="1637.1039943695068" y="1940" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">saldo</text>
+<text x="1637.1039943695068" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">venta_id</text>
+<text x="1688.463994026184" y="1958" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ ventas</text>
+<text x="1637.1039943695068" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">devolucion_id</text>
+<text x="1716.4719939231873" y="1976" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ devoluciones</text>
+<text x="1637.1039943695068" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">caja_movimiento_id</text>
+<text x="1749.1359939575195" y="1994" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#B84A0A" text-anchor="start">→ caja_movimientos</text>
+<text x="1637.1039943695068" y="2012" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">usuario</text>
+<text x="1637.1039943695068" y="2030" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#1F2933" text-anchor="start">nota</text>
+<text x="40" y="3142" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#52606D" text-anchor="start">Las flechas unen tablas de filas contiguas. Las demás relaciones figuran en la columna (→ tabla). Solo se muestran las claves foráneas declaradas.</text>
 </svg>

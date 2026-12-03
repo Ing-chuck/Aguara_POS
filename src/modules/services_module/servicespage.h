@@ -3,8 +3,11 @@
 
 #include <interfaces.h>
 
+class AccountsTab;
+class MetersTab;
 class QCheckBox;
 class QLabel;
+class QTabWidget;
 class QLineEdit;
 class QTableWidget;
 
@@ -13,7 +16,8 @@ class ServicesPage : public AguaraWidget
 {
     Q_OBJECT
 public:
-    ServicesPage(ServiceCatalog *services, UserService *users, QWidget *parent = nullptr);
+    ServicesPage(ServiceCatalog *services, UserService *users, ReportService *reports, ProductService *products,
+                 MeterService *meters, QWidget *parent = nullptr);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -33,6 +37,9 @@ private:
     QCheckBox *inactive;
     QTableWidget *table;
     QLabel *problem;
+    QTabWidget *tabs;
+    AccountsTab *accounts;
+    MetersTab *counters = nullptr;
 };
 
 #endif // SERVICESPAGE_H
